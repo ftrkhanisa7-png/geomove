@@ -1,0 +1,3104 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GEOMOVE: Jelajah Transformasi Geometri</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .hero-grid-bg {
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(59, 130, 246, 0.12), transparent 40%),
+        radial-gradient(circle at 86% 24%, rgba(139, 92, 246, 0.12), transparent 42%),
+        radial-gradient(circle at 52% 92%, rgba(16, 185, 129, 0.08), transparent 44%),
+        linear-gradient(to right, rgba(79, 70, 229, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(79, 70, 229, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    }
+    .formula-box {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tab-active {
+      background: linear-gradient(135deg, #2563eb, #4f46e5, #7c3aed);
+      color: #ffffff !important;
+      box-shadow: 0 10px 22px -8px rgba(79, 70, 229, 0.5);
+      border-color: transparent !important;
+    }
+    .step-badge {
+      background: linear-gradient(135deg, #2563eb, #6366f1, #8b5cf6);
+    }
+    canvas {
+      touch-action: none;
+    }
+    /* Layout Cetak Rapi untuk Rapor Digital & Rekap Guru */
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      body.printing-rapor main > section:not(#rapor) { display: none !important; }
+      body.printing-rapor #hero-section,
+      body.printing-rapor header,
+      body.printing-rapor footer,
+      body.printing-rapor #teacherModal { display: none !important; }
+      body.printing-rapor #rapor-print-area {
+        box-shadow: none !important;
+        border: 1.5px solid #cbd5e1 !important;
+      }
+      body.printing-teacher main,
+      body.printing-teacher #hero-section,
+      body.printing-teacher header,
+      body.printing-teacher footer { display: none !important; }
+      body.printing-teacher #teacherModal {
+        position: static !important;
+        inset: auto !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      body.printing-teacher #teacherModalCard {
+        max-height: none !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-[110] flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+  <!-- CUSTOM CONFIRMATION MODAL (Pengganti alert/confirm bawaan browser) -->
+  <div id="confirmModal" class="no-print hidden fixed inset-0 z-[105] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 id="confirmTitle" class="text-lg font-extrabold text-slate-900">Konfirmasi</h3>
+      </div>
+      <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed mb-6">Apakah Anda yakin ingin melanjutkan?</p>
+      <div class="flex justify-end gap-2.5">
+        <button id="confirmCancelBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">Batal</button>
+        <button id="confirmOkBtn" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-md transition">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       1. NAVBAR STICKY (BERSIH TANPA NAMA UNIV / PEMBUAT KARYA)
+       ============================================================ -->
+  <header class="no-print sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-indigo-100/90 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="h-16 flex items-center justify-between gap-3">
+        <!-- Brand Logo -->
+        <a href="#hero-section" class="flex items-center gap-2.5 shrink-0 group">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/25 group-hover:scale-105 transition">
+            <i class="fa-solid fa-shapes text-base"></i>
+          </div>
+          <div>
+            <span class="font-black text-lg tracking-tight text-slate-900 block leading-none">GEOMOVE</span>
+            <span class="text-[11px] font-semibold text-indigo-600 tracking-wide">Transformasi Geometri</span>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden xl:flex items-center gap-1 text-xs font-bold text-slate-600">
+          <a href="#identitas" class="px-2.5 py-2 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition">Identitas</a>
+          <a href="#pretest" class="px-2.5 py-2 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition">Pre-Test</a>
+          <a href="#materi" class="px-2.5 py-2 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition">Materi</a>
+          <a href="#lab" class="px-2.5 py-2 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition">Lab Kartesius</a>
+          <a href="#latihan" class="px-2.5 py-2 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition">Latihan</a>
+          <a href="#posttest" class="px-2.5 py-2 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition">Post-Test</a>
+          <a href="#rapor" class="px-2.5 py-2 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition">Rapor</a>
+        </nav>
+
+        <!-- Right Controls: Progress Bar + Rekap Guru + Mobile Toggle -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="hidden sm:flex items-center gap-2 bg-indigo-50/80 px-3 py-1.5 rounded-full border border-indigo-100">
+            <span class="text-[11px] font-bold text-slate-600">Progres</span>
+            <div class="w-16 h-2 bg-indigo-100 rounded-full overflow-hidden">
+              <div id="navProgressBar" class="h-full bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <span id="navProgressText" class="text-[11px] font-extrabold text-indigo-700">0%</span>
+          </div>
+
+          <button onclick="openTeacherModal()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-extrabold shadow-md shadow-orange-500/25 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-chalkboard-user"></i>
+            <span>Rekap Guru</span>
+          </button>
+
+          <button onclick="toggleMobileNav()" class="xl:hidden p-2.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 transition" aria-label="Buka Menu">
+            <i class="fa-solid fa-bars text-sm"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Dropdown Menu -->
+      <div id="mobileNav" class="hidden xl:hidden pb-4 pt-2 border-t border-slate-100">
+        <div class="flex items-center justify-between bg-indigo-50/70 px-3 py-2 rounded-xl mb-2 sm:hidden">
+          <span class="text-xs font-bold text-slate-600">Progres Belajar</span>
+          <span id="mobileProgressText" class="text-xs font-extrabold text-indigo-700">0%</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs font-bold text-slate-700">
+          <a href="#identitas" onclick="toggleMobileNav()" class="px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700">01. Identitas</a>
+          <a href="#pretest" onclick="toggleMobileNav()" class="px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700">02. Pre-Test</a>
+          <a href="#materi" onclick="toggleMobileNav()" class="px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700">03. Materi</a>
+          <a href="#lab" onclick="toggleMobileNav()" class="px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700">04. Lab Kartesius</a>
+          <a href="#latihan" onclick="toggleMobileNav()" class="px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700">05. Latihan</a>
+          <a href="#posttest" onclick="toggleMobileNav()" class="px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700">06. Post-Test</a>
+          <a href="#rapor" onclick="toggleMobileNav()" class="px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700">07. Rapor</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       2. HERO SECTION (BERSIH TANPA NAMA UNIV / PEMBUAT KARYA)
+       ============================================================ -->
+  <section id="hero-section" class="relative overflow-hidden hero-grid-bg pt-10 pb-14 sm:pt-16 sm:pb-20 border-b border-indigo-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="grid lg:grid-cols-12 gap-10 items-center">
+        <!-- Left Hero Copy -->
+        <div class="lg:col-span-6 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-50 border border-purple-200 text-purple-700 text-xs font-bold shadow-sm">
+            <i class="fa-solid fa-sparkles text-orange-500"></i>
+            <span>Media Pembelajaran Matematika Digital Interaktif</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 leading-[1.13]">
+            GEOMOVE: Jelajah <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600">Transformasi Geometri</span>
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl">
+            Pelajari <strong>Translasi, Refleksi, Rotasi, dan Dilatasi</strong> dengan cara yang seru, visual, dan mudah dipahami! Amati pergerakan bangun di bidang koordinat Kartesius secara langsung, pahami langkah rumusnya, berlatih dengan soal baru tanpa batas, dan pantau kemajuan belajarmu.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="#identitas" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:via-indigo-700 hover:to-purple-700 text-white font-extrabold text-sm shadow-lg shadow-indigo-500/25 hover:-translate-y-0.5 transition">
+              <i class="fa-solid fa-compass"></i> Mulai Jelajah
+            </a>
+            <a href="#lab" class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white border border-indigo-200 text-slate-700 font-bold text-sm hover:border-emerald-400 hover:text-emerald-700 transition shadow-sm">
+              <i class="fa-solid fa-vector-square text-emerald-600"></i> Coba Lab Kartesius
+            </a>
+          </div>
+
+          <!-- Highlight Feature Chips -->
+          <div class="pt-4 border-t border-indigo-100 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600">
+            <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-sm"><i class="fa-solid fa-layer-group text-blue-600 mr-1.5"></i>4 Materi &amp; Rumus</span>
+            <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-sm"><i class="fa-solid fa-play text-emerald-600 mr-1.5"></i>Animasi Kartesius</span>
+            <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-sm"><i class="fa-solid fa-key text-purple-600 mr-1.5"></i>Pre/Post-Test Berkode</span>
+            <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-sm"><i class="fa-solid fa-file-pdf text-orange-500 mr-1.5"></i>Rapor Digital</span>
+          </div>
+        </div>
+
+        <!-- Right Hero: Animated Cartesian Coordinate Preview -->
+        <div class="lg:col-span-6">
+          <div class="bg-white rounded-3xl shadow-xl shadow-indigo-900/5 border border-indigo-100 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-3 text-xs font-bold">
+                <span class="flex items-center gap-1.5 text-blue-600"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Bangun Asal</span>
+                <span class="flex items-center gap-1.5 text-orange-600"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> Bayangan</span>
+              </div>
+              <span id="heroDemoBadge" class="text-[11px] font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">Translasi T(+4, +3)</span>
+            </div>
+            <div class="rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-50">
+              <canvas id="heroCanvas" class="w-full h-[270px] sm:h-[310px] block"></canvas>
+            </div>
+            <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-slate-500 font-semibold">Pilih animasi transformasi:</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="setHeroDemo('translasi')" class="hero-demo-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">Translasi</button>
+                <button onclick="setHeroDemo('refleksi')" class="hero-demo-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 transition">Refleksi</button>
+                <button onclick="setHeroDemo('rotasi')" class="hero-demo-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 transition">Rotasi</button>
+                <button onclick="setHeroDemo('dilatasi')" class="hero-demo-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 transition">Dilatasi</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       MAIN CONTENT (7 BAGIAN PEMBELAJARAN)
+       ============================================================ -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-20">
+
+    <!-- ============================================================
+         BAGIAN 01 — IDENTITAS PESERTA
+         ============================================================ -->
+    <section id="identitas" class="scroll-mt-24">
+      <div class="flex items-center gap-3.5 mb-6">
+        <span class="step-badge w-11 h-11 rounded-2xl text-white font-extrabold text-base flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">01</span>
+        <div>
+          <p class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Langkah Pertama</p>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Identitas Peserta</h2>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between gap-3 mb-5">
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900">Lengkapi Data Diri Siswa</h3>
+              <p class="text-xs sm:text-sm text-slate-500">Data tersimpan otomatis di perangkat ini dan langsung terhubung ke Pre-Test, Latihan, Post-Test, Rapor, serta Rekap Guru.</p>
+            </div>
+            <span id="identitySavedPill" class="hidden shrink-0 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold">
+              <i class="fa-solid fa-circle-check mr-1"></i> Sesi Aktif
+            </span>
+          </div>
+
+          <form id="identityForm" class="space-y-4">
+            <div>
+              <label for="inputNama" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Nama Lengkap <span class="text-rose-500">*</span></label>
+              <input id="inputNama" type="text" required placeholder="Contoh: Aulia Rahmawati"
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm font-semibold transition">
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label for="inputKelas" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Kelas <span class="text-rose-500">*</span></label>
+                <input id="inputKelas" type="text" required placeholder="Contoh: IX-A atau XI IPA 1"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm font-semibold transition">
+              </div>
+              <div>
+                <label for="inputAbsen" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Nomor Absen <span class="text-rose-500">*</span></label>
+                <input id="inputAbsen" type="text" required placeholder="Contoh: 12"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm font-semibold transition">
+              </div>
+            </div>
+            <div class="pt-2 flex flex-wrap items-center gap-3">
+              <button type="submit" class="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:via-indigo-700 hover:to-purple-700 text-white text-sm font-extrabold shadow-md shadow-indigo-500/25 transition flex items-center gap-2">
+                <i class="fa-solid fa-play"></i> Simpan &amp; Mulai
+              </button>
+              <button type="button" onclick="confirmNewStudentSession()" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">
+                <i class="fa-solid fa-user-plus mr-1"></i> Ganti Peserta Baru
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Learning Roadmap -->
+        <div class="lg:col-span-5 bg-gradient-to-br from-indigo-950 via-blue-950 to-purple-950 text-white rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col justify-between">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-emerald-300 text-xs font-bold mb-4">
+              <i class="fa-solid fa-map-location-dot"></i> Peta Belajar GEOMOVE
+            </span>
+            <h3 class="text-lg font-extrabold mb-4">Langkah Belajar Terstruktur:</h3>
+            <ol class="space-y-3 text-xs sm:text-sm text-indigo-100">
+              <li class="flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-blue-500/30 text-blue-200 font-bold flex items-center justify-center shrink-0 text-xs">1</span>
+                <span>Simpan <strong>Identitas</strong> lalu kerjakan <strong>Pre-Test</strong> sesuai kode dari guru.</span>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/30 text-purple-200 font-bold flex items-center justify-center shrink-0 text-xs">2</span>
+                <span>Pahami rumus di <strong>Modul Materi</strong> &amp; eksplorasi visual di <strong>Lab Kartesius</strong>.</span>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-emerald-500/30 text-emerald-200 font-bold flex items-center justify-center shrink-0 text-xs">3</span>
+                <span>Asah keterampilan di <strong>Latihan Mandiri</strong> (8 soal acak tanpa batas).</span>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-orange-500/30 text-orange-200 font-bold flex items-center justify-center shrink-0 text-xs">4</span>
+                <span>Tuntaskan <strong>Post-Test</strong>, isi <strong>Refleksi</strong> &amp; cetak <strong>Rapor Digital</strong>.</span>
+              </li>
+            </ol>
+          </div>
+          <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-indigo-200">
+            <span><i class="fa-solid fa-award text-amber-400 mr-1"></i> Batas KKM: <strong>75</strong></span>
+            <span>8 Soal/Paket • 4 Topik Merata</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         BAGIAN 02 — PRE-TEST BERBASIS KODE
+         ============================================================ -->
+    <section id="pretest" class="scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div class="flex items-center gap-3.5">
+          <span class="step-badge w-11 h-11 rounded-2xl text-white font-extrabold text-base flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">02</span>
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-wider text-purple-600">Uji Kemampuan Awal</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Pre-Test Berbasis Kode</h2>
+          </div>
+        </div>
+        <div id="preScorePill" class="hidden px-4 py-2 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm shadow-md">
+          Skor Pre-Test: <span id="preScorePillVal">0</span>/100
+        </div>
+      </div>
+
+      <!-- Locked Warning -->
+      <div id="preIdentityWarning" class="bg-amber-50 border border-amber-200 rounded-3xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <i class="fa-solid fa-lock text-amber-500 text-xl mt-0.5"></i>
+          <div>
+            <h3 class="font-extrabold text-amber-900 text-sm sm:text-base">Lengkapi Identitas Terlebih Dahulu</h3>
+            <p class="text-xs sm:text-sm text-amber-800">Simpan Nama Lengkap, Kelas, dan Nomor Absen di Bagian 01 untuk membuka Pre-Test.</p>
+          </div>
+        </div>
+        <a href="#identitas" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold transition">Ke Bagian 01</a>
+      </div>
+
+      <!-- Code Entry Panel -->
+      <div id="preCodePanel" class="hidden bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80">
+        <div class="max-w-2xl">
+          <h3 class="text-lg font-extrabold text-slate-900 mb-1">Masukkan Kode Pre-Test</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mb-4">Setiap kode menghasilkan <strong>8 soal deterministik</strong> (2 Translasi, 2 Refleksi, 2 Rotasi, 2 Dilatasi). Kode yang sama selalu memunculkan 8 soal identik; kode berbeda menghasilkan 8 soal yang berbeda.</p>
+
+          <div class="flex flex-col sm:flex-row gap-3 mb-3">
+            <input id="preCodeInput" type="text" placeholder="Ketik kode dari guru, misal: PRE-A"
+              class="flex-1 px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm font-extrabold uppercase tracking-wider formula-box">
+            <button onclick="startCodedTest('PRE')" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-md shadow-indigo-500/20 transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-play"></i> Mulai Pre-Test
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-slate-500 font-semibold">Preset kode cepat:</span>
+            <button type="button" onclick="quickFillCode('PRE', 'PRE-A')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold formula-box transition">PRE-A</button>
+            <button type="button" onclick="quickFillCode('PRE', 'PRE-B')" class="px-2.5 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold formula-box transition">PRE-B</button>
+            <button type="button" onclick="quickFillCode('PRE', 'PRE-C')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold formula-box transition">PRE-C</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Pre-Test Questions -->
+      <div id="preQuestionsWrap" class="hidden space-y-5 mt-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-indigo-50 border border-indigo-200 rounded-2xl px-5 py-3.5">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-extrabold formula-box" id="preActiveCodeBadge">PRE-A</span>
+            <span class="text-xs sm:text-sm font-bold text-indigo-950">Paket 8 Soal Pre-Test Aktif</span>
+          </div>
+          <button id="preChangeCodeBtn" onclick="changeCodedTest('PRE')" class="text-xs font-bold text-indigo-700 hover:underline">
+            <i class="fa-solid fa-arrows-rotate mr-1"></i> Ganti Kode
+          </button>
+        </div>
+
+        <div id="preQuestionsGrid" class="grid md:grid-cols-2 gap-5"></div>
+
+        <div id="preSubmitRow" class="flex flex-wrap items-center gap-3">
+          <button onclick="submitCodedTest('PRE')" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-sm shadow-lg shadow-indigo-500/25 transition flex items-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i> Kumpulkan Jawaban Pre-Test
+          </button>
+        </div>
+
+        <div id="preResultBanner" class="hidden p-6 rounded-3xl border"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         BAGIAN 03 — MODUL MATERI LENGKAP & PENERAPAN DUNIA NYATA
+         ============================================================ -->
+    <section id="materi" class="scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div class="flex items-center gap-3.5">
+          <span class="step-badge w-11 h-11 rounded-2xl text-white font-extrabold text-base flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">03</span>
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-wider text-blue-600">Konsep, Rumus &amp; Konteks Nyata</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Modul Materi Lengkap &amp; Penerapan Dunia Nyata</h2>
+          </div>
+        </div>
+        <p class="text-xs font-semibold text-slate-500">Pilih 4 tab transformasi untuk melihat rumus, contoh soal, dan tips cepat</p>
+      </div>
+
+      <!-- 4 Interactive Material Tabs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        <button onclick="switchMateri('translasi')" id="mtab-translasi" class="materi-tab tab-active p-4 rounded-2xl border border-slate-200 text-left transition">
+          <div class="flex items-center justify-between mb-1">
+            <i class="fa-solid fa-arrows-up-down-left-right text-lg"></i>
+            <span class="text-[11px] font-bold opacity-80">01</span>
+          </div>
+          <div class="font-extrabold text-sm sm:text-base">Translasi</div>
+          <div class="text-xs opacity-80">Pergeseran</div>
+        </button>
+        <button onclick="switchMateri('refleksi')" id="mtab-refleksi" class="materi-tab bg-white text-slate-700 hover:border-purple-300 p-4 rounded-2xl border border-slate-200 text-left transition">
+          <div class="flex items-center justify-between mb-1">
+            <i class="fa-solid fa-arrows-left-right text-lg text-purple-600"></i>
+            <span class="text-[11px] font-bold opacity-60">02</span>
+          </div>
+          <div class="font-extrabold text-sm sm:text-base">Refleksi</div>
+          <div class="text-xs opacity-70">7 Jenis Pencerminan</div>
+        </button>
+        <button onclick="switchMateri('rotasi')" id="mtab-rotasi" class="materi-tab bg-white text-slate-700 hover:border-orange-300 p-4 rounded-2xl border border-slate-200 text-left transition">
+          <div class="flex items-center justify-between mb-1">
+            <i class="fa-solid fa-rotate text-lg text-orange-500"></i>
+            <span class="text-[11px] font-bold opacity-60">03</span>
+          </div>
+          <div class="font-extrabold text-sm sm:text-base">Rotasi</div>
+          <div class="text-xs opacity-70">Pusat O &amp; P(a,b)</div>
+        </button>
+        <button onclick="switchMateri('dilatasi')" id="mtab-dilatasi" class="materi-tab bg-white text-slate-700 hover:border-emerald-300 p-4 rounded-2xl border border-slate-200 text-left transition">
+          <div class="flex items-center justify-between mb-1">
+            <i class="fa-solid fa-up-right-and-down-left-from-center text-lg text-emerald-600"></i>
+            <span class="text-[11px] font-bold opacity-60">04</span>
+          </div>
+          <div class="font-extrabold text-sm sm:text-base">Dilatasi</div>
+          <div class="text-xs opacity-70">Perbesaran &amp; Perkecilan</div>
+        </button>
+      </div>
+
+      <div id="materiContent" class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80"></div>
+    </section>
+
+    <!-- ============================================================
+         BAGIAN 04 — LAB INTERAKTIF KARTESIUS + ANIMASI + PREDIKSI
+         ============================================================ -->
+    <section id="lab" class="scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div class="flex items-center gap-3.5">
+          <span class="step-badge w-11 h-11 rounded-2xl text-white font-extrabold text-base flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">04</span>
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Eksplorasi Visual Real-Time</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Lab Interaktif Kartesius &amp; Animasi Gerak</h2>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="animateLab()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 hover:from-blue-700 hover:via-indigo-700 hover:to-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center gap-2">
+            <i class="fa-solid fa-play"></i> Putar Animasi Gerak
+          </button>
+          <button onclick="resetLab()" class="px-3.5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs sm:text-sm font-bold transition">
+            <i class="fa-solid fa-rotate-left"></i> Reset
+          </button>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Retina Canvas + Automatic Steps -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3 px-1">
+              <div class="flex items-center gap-3 text-xs font-bold">
+                <span class="flex items-center gap-1.5 text-blue-700"><span class="w-3 h-3 rounded bg-blue-500/25 border-2 border-blue-600 inline-block"></span> Bangun Asal</span>
+                <span class="flex items-center gap-1.5 text-orange-600"><span class="w-3 h-3 rounded bg-orange-500/25 border-2 border-orange-500 inline-block"></span> Bayangan</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <label for="labShapeSelect" class="text-xs font-bold text-slate-500">Bangun:</label>
+                <select id="labShapeSelect" onchange="changeLabShape()" class="text-xs font-bold bg-indigo-50/70 border border-indigo-200 rounded-xl px-3 py-1.5 outline-none focus:border-indigo-500">
+                  <option value="triangle">Segitiga (A, B, C)</option>
+                  <option value="rectangle">Persegi Panjang (A, B, C, D)</option>
+                  <option value="trapezoid">Trapesium (A, B, C, D)</option>
+                  <option value="point">Titik Tunggal (A)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="rounded-2xl overflow-hidden border border-slate-200 bg-white">
+              <canvas id="labCanvas" class="w-full h-[380px] sm:h-[440px] block"></canvas>
+            </div>
+
+            <div id="labCoordStrip" class="mt-4 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-1.5"></div>
+          </div>
+
+          <!-- Automatic Step-by-Step Calculation Panel -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <i class="fa-solid fa-calculator text-indigo-600"></i> Langkah Perhitungan Otomatis
+              </h3>
+              <span id="labFormulaBadge" class="formula-box text-xs font-bold px-3 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-100"></span>
+            </div>
+            <div id="labStepsBox" class="space-y-2 text-xs sm:text-sm formula-box text-slate-700"></div>
+          </div>
+        </div>
+
+        <!-- Right: Parameters + Mode Tebak Bayangan -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+            <h3 class="font-extrabold text-slate-900 text-base mb-3">Pilih Jenis Transformasi</h3>
+            <div class="grid grid-cols-2 gap-2 mb-5">
+              <button onclick="setLabType('translasi')" id="lbtn-translasi" class="lab-type-btn tab-active py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border border-transparent transition">Translasi</button>
+              <button onclick="setLabType('refleksi')" id="lbtn-refleksi" class="lab-type-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-indigo-50 transition">Refleksi</button>
+              <button onclick="setLabType('rotasi')" id="lbtn-rotasi" class="lab-type-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-indigo-50 transition">Rotasi</button>
+              <button onclick="setLabType('dilatasi')" id="lbtn-dilatasi" class="lab-type-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-indigo-50 transition">Dilatasi</button>
+            </div>
+
+            <div id="labParamsBox" class="space-y-4"></div>
+
+            <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col gap-2.5">
+              <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
+                <input type="checkbox" id="labGuidesToggle" checked onchange="renderLab()" class="w-4 h-4 accent-indigo-600 rounded">
+                Tampilkan garis bantu (vektor, cermin, busur sudut &amp; proyeksi)
+              </label>
+              <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
+                <input type="checkbox" id="labHideResultToggle" onchange="renderLab()" class="w-4 h-4 accent-orange-500 rounded">
+                Sembunyikan bayangan (aktifkan untuk Mode Tebak Bayangan)
+              </label>
+            </div>
+          </div>
+
+          <!-- Mode Tebak Bayangan (Prediksi) -->
+          <div class="bg-gradient-to-br from-amber-50 to-orange-50/70 rounded-3xl p-5 sm:p-6 border border-orange-200/80">
+            <div class="flex items-center gap-2 mb-1.5">
+              <i class="fa-solid fa-lightbulb text-orange-500 text-lg"></i>
+              <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">Mode Tebak Bayangan (Prediksi)</h3>
+            </div>
+            <p class="text-xs text-slate-600 mb-3">
+              Titik asal <strong id="labPredictOrigin" class="formula-box text-blue-700">A(1, 1)</strong>. Coba hitung dahulu koordinat bayangan <strong>A'(x', y')</strong>, lalu masukkan tebakanmu di bawah ini!
+            </p>
+            <div class="grid grid-cols-2 gap-3 mb-3">
+              <div>
+                <label for="predInputX" class="block text-[11px] font-bold text-slate-600 mb-1">Prediksi x'</label>
+                <input id="predInputX" type="number" step="0.5" placeholder="x'" class="w-full px-3 py-2 rounded-xl bg-white border border-orange-300 text-sm font-bold outline-none focus:ring-2 focus:ring-orange-400">
+              </div>
+              <div>
+                <label for="predInputY" class="block text-[11px] font-bold text-slate-600 mb-1">Prediksi y'</label>
+                <input id="predInputY" type="number" step="0.5" placeholder="y'" class="w-full px-3 py-2 rounded-xl bg-white border border-orange-300 text-sm font-bold outline-none focus:ring-2 focus:ring-orange-400">
+              </div>
+            </div>
+            <button onclick="checkLabPrediction()" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+              <i class="fa-solid fa-check mr-1"></i> Cek Prediksi
+            </button>
+            <div id="labPredFeedback" class="hidden mt-3 p-3 rounded-xl text-xs font-bold leading-relaxed"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         BAGIAN 05 — LATIHAN MANDIRI TAK TERBATAS
+         ============================================================ -->
+    <section id="latihan" class="scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div class="flex items-center gap-3.5">
+          <span class="step-badge w-11 h-11 rounded-2xl text-white font-extrabold text-base flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">05</span>
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Berlatih Berulang dengan Soal Selalu Baru</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Latihan Mandiri Tak Terbatas</h2>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+            Skor Terbaik: <strong id="latBestBadge">-</strong> • Percobaan: <strong id="latAttemptsBadge">0</strong>x
+          </div>
+          <button onclick="generateNewPracticeSet()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition flex items-center gap-2">
+            <i class="fa-solid fa-shuffle"></i> Acak 8 Soal Baru / Ulangi Latihan
+          </button>
+        </div>
+      </div>
+
+      <div id="practiceIdentityNote" class="hidden mb-5 bg-indigo-50 border border-indigo-200 rounded-2xl px-4 py-3 text-xs font-semibold text-indigo-800 flex items-center justify-between gap-3">
+        <span><i class="fa-solid fa-circle-info mr-1.5"></i>Kamu tetap bisa berlatih sekarang, namun simpan <strong>Identitas Peserta</strong> di Bagian 01 agar skor terbaik latihanmu tercatat ke Rapor &amp; Rekap Guru.</span>
+        <a href="#identitas" class="shrink-0 underline font-extrabold">Isi Identitas</a>
+      </div>
+
+      <div id="practiceGrid" class="grid md:grid-cols-2 gap-5"></div>
+
+      <div class="mt-6 flex flex-wrap items-center gap-3">
+        <button id="practiceSubmitBtn" onclick="submitPractice()" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 hover:from-blue-700 hover:via-indigo-700 hover:to-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-indigo-500/20 transition flex items-center gap-2">
+          <i class="fa-solid fa-check-double"></i> Cek Jawaban
+        </button>
+        <button onclick="generateNewPracticeSet()" class="px-5 py-3.5 rounded-2xl bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 font-bold text-sm transition">
+          <i class="fa-solid fa-dice mr-1.5 text-emerald-600"></i> Acak 8 Soal Baru / Ulangi Latihan
+        </button>
+      </div>
+
+      <div id="practiceResultBanner" class="hidden mt-6 p-6 rounded-3xl border"></div>
+    </section>
+
+    <!-- ============================================================
+         BAGIAN 06 — POST-TEST BERBASIS KODE
+         ============================================================ -->
+    <section id="posttest" class="scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div class="flex items-center gap-3.5">
+          <span class="step-badge w-11 h-11 rounded-2xl text-white font-extrabold text-base flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">06</span>
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-wider text-blue-600">Evaluasi Akhir Pembelajaran</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Post-Test Berbasis Kode</h2>
+          </div>
+        </div>
+        <div id="postScorePill" class="hidden px-4 py-2 rounded-2xl bg-blue-600 text-white font-extrabold text-sm shadow-md">
+          Skor Post-Test: <span id="postScorePillVal">0</span>/100
+        </div>
+      </div>
+
+      <!-- Locked Warning -->
+      <div id="postIdentityWarning" class="bg-amber-50 border border-amber-200 rounded-3xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <i class="fa-solid fa-lock text-amber-500 text-xl mt-0.5"></i>
+          <div>
+            <h3 class="font-extrabold text-amber-900 text-sm sm:text-base">Lengkapi Identitas Terlebih Dahulu</h3>
+            <p class="text-xs sm:text-sm text-amber-800">Isi Nama Lengkap, Kelas, dan Nomor Absen di Bagian 01 sebelum mengerjakan Post-Test.</p>
+          </div>
+        </div>
+        <a href="#identitas" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold transition">Ke Bagian 01</a>
+      </div>
+
+      <!-- Code Entry Panel -->
+      <div id="postCodePanel" class="hidden bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80">
+        <div class="max-w-2xl">
+          <h3 class="text-lg font-extrabold text-slate-900 mb-1">Masukkan Kode Post-Test</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mb-4">Masukkan kode Post-Test dari guru (atau gunakan preset cepat). Setiap kode menghasilkan 8 soal deterministik yang berbeda dari Pre-Test.</p>
+
+          <div class="flex flex-col sm:flex-row gap-3 mb-3">
+            <input id="postCodeInput" type="text" placeholder="Ketik kode dari guru, misal: POST-A"
+              class="flex-1 px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none text-sm font-extrabold uppercase tracking-wider formula-box">
+            <button onclick="startCodedTest('POST')" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold shadow-md shadow-blue-500/20 transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-play"></i> Mulai Post-Test
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-slate-500 font-semibold">Preset kode cepat:</span>
+            <button type="button" onclick="quickFillCode('POST', 'POST-A')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold formula-box transition">POST-A</button>
+            <button type="button" onclick="quickFillCode('POST', 'POST-B')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold formula-box transition">POST-B</button>
+            <button type="button" onclick="quickFillCode('POST', 'POST-C')" class="px-2.5 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold formula-box transition">POST-C</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Post-Test Questions -->
+      <div id="postQuestionsWrap" class="hidden space-y-5 mt-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-blue-50 border border-blue-200 rounded-2xl px-5 py-3.5">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-extrabold formula-box" id="postActiveCodeBadge">POST-A</span>
+            <span class="text-xs sm:text-sm font-bold text-blue-950">Paket 8 Soal Post-Test Aktif</span>
+          </div>
+          <button id="postChangeCodeBtn" onclick="changeCodedTest('POST')" class="text-xs font-bold text-blue-700 hover:underline">
+            <i class="fa-solid fa-arrows-rotate mr-1"></i> Ganti Kode
+          </button>
+        </div>
+
+        <div id="postQuestionsGrid" class="grid md:grid-cols-2 gap-5"></div>
+
+        <div id="postSubmitRow" class="flex flex-wrap items-center gap-3">
+          <button onclick="submitCodedTest('POST')" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-orange-500 hover:from-blue-700 hover:via-indigo-700 hover:to-orange-600 text-white font-extrabold text-sm shadow-lg shadow-blue-500/25 transition flex items-center gap-2">
+            <i class="fa-solid fa-flag-checkered"></i> Kumpulkan Jawaban Post-Test
+          </button>
+        </div>
+
+        <div id="postResultBanner" class="hidden p-6 rounded-3xl border"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         BAGIAN 07 — HASIL BELAJAR & RAPOR DIGITAL
+         ============================================================ -->
+    <section id="rapor" class="scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div class="flex items-center gap-3.5">
+          <span class="step-badge w-11 h-11 rounded-2xl text-white font-extrabold text-base flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">07</span>
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-wider text-orange-600">Ringkasan Capaian Belajar</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Hasil Belajar &amp; Rapor Digital</h2>
+          </div>
+        </div>
+        <button onclick="printRapor()" class="no-print px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-2">
+          <i class="fa-solid fa-print"></i> Cetak / Simpan PDF Rapor
+        </button>
+      </div>
+
+      <div id="rapor-print-area" class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border-2 border-indigo-100 space-y-6">
+        <!-- Kop Rapor Atas (Bersih tanpa nama univ/karya) -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+          <div>
+            <p class="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">Rapor Digital — GEOMOVE: Jelajah Transformasi Geometri</p>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1" id="raporStudentName">Belum Mengisi Identitas</h3>
+            <p class="text-xs sm:text-sm text-slate-500 font-semibold" id="raporStudentMeta">Kelas: - • Nomor Absen: -</p>
+          </div>
+          <div id="raporStatusBadge" class="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-xs sm:text-sm font-extrabold text-center">
+            Menunggu Post-Test
+          </div>
+        </div>
+
+        <!-- 4 Kartu Ringkasan Nilai -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-4 rounded-2xl bg-purple-50 border border-purple-100">
+            <p class="text-[11px] font-extrabold uppercase text-purple-700">Nilai Pre-Test</p>
+            <p id="cardPreScore" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">-</p>
+            <p id="cardPreCode" class="text-[11px] text-slate-500 font-semibold mt-0.5">Kode: -</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+            <p class="text-[11px] font-extrabold uppercase text-emerald-700">Latihan Terbaik</p>
+            <p id="cardLatScore" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">-</p>
+            <p id="cardLatAttempts" class="text-[11px] text-slate-500 font-semibold mt-0.5">0 kali latihan</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-blue-50 border border-blue-100">
+            <p class="text-[11px] font-extrabold uppercase text-blue-700">Nilai Post-Test</p>
+            <p id="cardPostScore" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">-</p>
+            <p id="cardPostCode" class="text-[11px] text-slate-500 font-semibold mt-0.5">Kode: -</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-orange-50 border border-orange-100">
+            <p class="text-[11px] font-extrabold uppercase text-orange-700">Peningkatan (Gain)</p>
+            <p id="cardGainScore" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">-</p>
+            <p class="text-[11px] text-slate-500 font-semibold mt-0.5">Post-Test − Pre-Test</p>
+          </div>
+        </div>
+
+        <!-- Grafik Batang SVG + Form Refleksi Diri -->
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <!-- Grafik Batang SVG dengan Garis KKM 75 -->
+          <div class="lg:col-span-7 p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs sm:text-sm font-extrabold text-slate-800">Grafik Perbandingan Nilai Belajar</h4>
+              <span class="text-[11px] font-bold text-rose-600 flex items-center gap-1.5">
+                <span class="w-4 h-0.5 border-t-2 border-dashed border-rose-500 inline-block"></span> Garis KKM (75)
+              </span>
+            </div>
+
+            <div class="bg-white rounded-2xl p-3 border border-slate-200/70">
+              <svg id="raporChartSvg" viewBox="0 0 460 220" class="w-full h-auto block" role="img" aria-label="Grafik Batang Nilai Pre-Test, Latihan, dan Post-Test"></svg>
+            </div>
+
+            <div class="p-4 rounded-xl bg-indigo-50/80 border border-indigo-100">
+              <h5 class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 mb-1">
+                <i class="fa-solid fa-comment-dots mr-1"></i> Ringkasan Ketuntasan
+              </h5>
+              <p id="motivationText" class="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
+                Selesaikan Pre-Test, Latihan Mandiri, dan Post-Test untuk melihat status ketuntasan dan grafik peningkatan belajarmu!
+              </p>
+            </div>
+          </div>
+
+          <!-- Form Refleksi Diri Siswa -->
+          <div class="lg:col-span-5 p-5 rounded-2xl bg-white border border-indigo-100 space-y-4">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
+              <i class="fa-solid fa-pen-nib text-purple-600"></i> Form Refleksi Diri Siswa
+            </h4>
+
+            <div>
+              <label for="refLevel" class="block text-xs font-bold text-slate-600 mb-1.5">1. Tingkat Pemahaman Saya:</label>
+              <select id="refLevel" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                <option value="">-- Pilih tingkat pemahaman --</option>
+                <option value="Sangat Paham">Sangat Paham (Siap Ujian)</option>
+                <option value="Paham">Paham Sebagian Besar Materi</option>
+                <option value="Cukup Paham">Cukup Paham (Masih Perlu Latihan)</option>
+                <option value="Perlu Bimbingan">Perlu Bimbingan Tambahan</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="refMastered" class="block text-xs font-bold text-slate-600 mb-1.5">2. Materi yang Paling Dikuasai:</label>
+              <select id="refMastered" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                <option value="">-- Pilih materi paling dikuasai --</option>
+                <option value="Translasi (Pergeseran)">Translasi (Pergeseran)</option>
+                <option value="Refleksi (Pencerminan)">Refleksi (Pencerminan)</option>
+                <option value="Rotasi (Perputaran)">Rotasi (Perputaran)</option>
+                <option value="Dilatasi (Perkalian/Skala)">Dilatasi (Perkalian/Skala)</option>
+                <option value="Semua Materi Transformasi">Semua Materi Transformasi</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="refObstacle" class="block text-xs font-bold text-slate-600 mb-1.5">3. Catatan Kendala / Hal yang Ingin Dipelajari Lagi:</label>
+              <textarea id="refObstacle" rows="3" placeholder="Contoh: Saya masih perlu berlatih ketelitian tanda positif/negatif pada rotasi dan dilatasi pusat P(a, b)..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"></textarea>
+            </div>
+
+            <button onclick="saveReflection()" class="no-print w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
+              <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Refleksi Diri
+            </button>
+          </div>
+        </div>
+
+        <!-- Footer Cetak Rapor Digital (Identitas Kampus & 4 Pembuat Karya HANYA di Bawah) -->
+        <div class="hidden print:block pt-5 mt-6 border-t-2 border-slate-200 text-center space-y-1">
+          <p class="text-xs font-extrabold text-slate-900">Universitas KH. A. Wahab Chasbullah</p>
+          <p class="text-[11px] font-semibold text-slate-700">Karya: Fitri Umardiyah, Fitriani Khabibatun Nisa', Juliandariska Islamy Putri, Natasya Ramadhani</p>
+          <p class="text-[10px] text-slate-400">GEOMOVE: Jelajah Transformasi Geometri • Dicetak pada <span id="raporPrintDate">-</span></p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================================================
+       12. FOOTER HALAMAN (PALING BAWAH — IDENTITAS RESMI & KARYA)
+       ============================================================ -->
+  <footer class="no-print bg-slate-950 text-slate-300 mt-16 py-12 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="flex flex-col items-center text-center space-y-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-500 text-white flex items-center justify-center text-sm shadow-lg shadow-indigo-500/20">
+            <i class="fa-solid fa-shapes"></i>
+          </div>
+          <span class="font-black text-white tracking-tight text-lg sm:text-xl">GEOMOVE: Jelajah Transformasi Geometri</span>
+        </div>
+
+        <div class="w-full max-w-3xl bg-slate-900/90 border border-slate-800 rounded-2xl px-6 py-5 space-y-1.5 shadow-xl">
+          <p class="text-sm sm:text-base font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-emerald-400 tracking-wide">
+            Universitas KH. A. Wahab Chasbullah
+          </p>
+          <p class="text-xs sm:text-sm font-semibold text-white leading-relaxed">
+            Karya: Fitri Umardiyah, Fitriani Khabibatun Nisa', Juliandariska Islamy Putri, Natasya Ramadhani
+          </p>
+        </div>
+
+        <p class="text-[11px] text-slate-500 font-medium pt-1">
+          &copy; 2026 GEOMOVE: Jelajah Transformasi Geometri. Media pembelajaran interaktif tersimpan aman di perangkat Anda.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============================================================
+       11. DASHBOARD REKAP GURU REAL-TIME (MODAL)
+       ============================================================ -->
+  <div id="teacherModal" class="hidden fixed inset-0 z-[80] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5">
+    <div id="teacherModalCard" class="bg-white rounded-3xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <!-- Modal Header -->
+      <div class="no-print px-6 py-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-purple-950 text-white flex items-center justify-between gap-4 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center">
+            <i class="fa-solid fa-chalkboard-user"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base sm:text-lg leading-tight">Dashboard Rekap Guru — GEOMOVE</h3>
+            <p class="text-[11px] text-indigo-200">Pemantauan hasil belajar peserta real-time &amp; pengecekan kunci jawaban setiap kode soal</p>
+          </div>
+        </div>
+        <button onclick="closeTeacherModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition" aria-label="Tutup Dashboard Guru">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- PIN Gate -->
+      <div id="teacherPinView" class="p-8 sm:p-12 flex flex-col items-center justify-center text-center">
+        <div class="w-16 h-16 rounded-3xl bg-orange-100 text-orange-600 flex items-center justify-center text-2xl mb-4">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <h4 class="text-xl font-extrabold text-slate-900 mb-1">Akses Khusus Guru</h4>
+        <p class="text-xs sm:text-sm text-slate-500 mb-5 max-w-sm">Masukkan PIN Guru untuk membuka rekap hasil belajar peserta dan memeriksa kunci jawaban kode ujian.</p>
+
+        <form id="teacherPinForm" class="w-full max-w-xs space-y-3">
+          <input id="teacherPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center text-lg font-extrabold tracking-[0.4em] formula-box outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+          <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md transition">
+            Buka Dashboard Guru
+          </button>
+        </form>
+
+        <p id="teacherPinError" class="hidden text-xs font-bold text-rose-600 mt-3">PIN salah! Silakan coba lagi.</p>
+        <p class="text-[11px] text-slate-500 font-semibold mt-4 bg-slate-100 px-3.5 py-1.5 rounded-full">
+          Petunjuk PIN Default Guru: <strong class="text-slate-900 formula-box">1234</strong>
+        </p>
+      </div>
+
+      <!-- Unlocked Dashboard -->
+      <div id="teacherDashboardView" class="hidden flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+        <!-- Tabs & Actions -->
+        <div class="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="switchTeacherTab('rekap')" id="ttab-rekap" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white transition">
+              <i class="fa-solid fa-table-list mr-1.5"></i> Rekap Hasil Peserta
+            </button>
+            <button onclick="switchTeacherTab('kunci')" id="ttab-kunci" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              <i class="fa-solid fa-key mr-1.5"></i> Cek Kunci Jawaban Kode
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="addSampleTeacherData()" class="px-3 py-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-800 text-xs font-bold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Tambah Data Contoh
+            </button>
+            <button onclick="exportTeacherCSV()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-csv"></i> Ekspor CSV (Excel)
+            </button>
+            <button onclick="printTeacherRecap()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-print"></i> Cetak Rekap Guru
+            </button>
+            <button onclick="askDeleteAllParticipants()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-trash"></i> Hapus Semua Data
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 1: REKAP HASIL PESERTA -->
+        <div id="teacherTabRekap" class="space-y-5">
+          <!-- Kop Cetak Atas (Bersih tanpa univ/karya) -->
+          <div class="hidden print:block mb-4 border-b border-slate-200 pb-3">
+            <h2 class="text-lg font-extrabold text-slate-900">Rekap Hasil Belajar Peserta — GEOMOVE: Jelajah Transformasi Geometri</h2>
+            <p class="text-xs text-slate-500">Laporan Evaluasi Pre-Test, Latihan Mandiri, dan Post-Test (Batas KKM 75)</p>
+          </div>
+
+          <!-- Ringkasan Statistik Kelas -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <p class="text-[11px] font-bold text-slate-500 uppercase">Total Peserta</p>
+              <p id="statTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-purple-50 border border-purple-200">
+              <p class="text-[11px] font-bold text-purple-700 uppercase">Rata-rata Pre-Test</p>
+              <p id="statAvgPre" class="text-2xl font-extrabold text-purple-950 mt-1">-</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200">
+              <p class="text-[11px] font-bold text-blue-700 uppercase">Rata-rata Post-Test</p>
+              <p id="statAvgPost" class="text-2xl font-extrabold text-blue-950 mt-1">-</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-orange-50 border border-orange-200">
+              <p class="text-[11px] font-bold text-orange-700 uppercase">Rata-rata Gain</p>
+              <p id="statAvgGain" class="text-2xl font-extrabold text-orange-950 mt-1">-</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 col-span-2 sm:col-span-1">
+              <p class="text-[11px] font-bold text-emerald-700 uppercase">Tuntas KKM (≥75)</p>
+              <p id="statPassPct" class="text-2xl font-extrabold text-emerald-950 mt-1">0%</p>
+            </div>
+          </div>
+
+          <!-- Pencarian & Filter -->
+          <div class="no-print grid sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input id="filterSearchName" type="text" oninput="renderTeacherTable()" placeholder="Cari nama peserta..."
+                class="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold outline-none focus:border-indigo-500">
+            </div>
+            <select id="filterClass" onchange="renderTeacherTable()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold outline-none focus:border-indigo-500">
+              <option value="">Semua Kelas</option>
+            </select>
+            <input id="filterCode" type="text" oninput="renderTeacherTable()" placeholder="Filter kode ujian (misal: PRE-A)..."
+              class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold uppercase formula-box outline-none focus:border-indigo-500">
+          </div>
+
+          <!-- Tabel Data Peserta -->
+          <div class="overflow-x-auto rounded-2xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 text-slate-700 uppercase font-extrabold">
+                <tr>
+                  <th class="p-3">No</th>
+                  <th class="p-3">Nama</th>
+                  <th class="p-3">Kelas</th>
+                  <th class="p-3">Absen</th>
+                  <th class="p-3">Pre-Test (Kode)</th>
+                  <th class="p-3">Latihan Terbaik</th>
+                  <th class="p-3">Post-Test (Kode)</th>
+                  <th class="p-3">Gain</th>
+                  <th class="p-3">Status KKM</th>
+                  <th class="p-3 min-w-[160px]">Refleksi</th>
+                  <th class="p-3 no-print text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="teacherTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+            </table>
+          </div>
+
+          <!-- Footer Cetak Rekap Guru (Identitas Kampus & 4 Pembuat Karya HANYA di Bawah) -->
+          <div class="hidden print:block pt-5 mt-6 border-t-2 border-slate-200 text-center space-y-1">
+            <p class="text-xs font-extrabold text-slate-900">Universitas KH. A. Wahab Chasbullah</p>
+            <p class="text-[11px] font-semibold text-slate-700">Karya: Fitri Umardiyah, Fitriani Khabibatun Nisa', Juliandariska Islamy Putri, Natasya Ramadhani</p>
+          </div>
+        </div>
+
+        <!-- TAB 2: CEK KUNCI JAWABAN KODE -->
+        <div id="teacherTabKunci" class="hidden space-y-5">
+          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5">
+            <h4 class="font-extrabold text-indigo-950 text-sm sm:text-base mb-1">Cek Kunci Jawaban &amp; Pembahasan Kode Soal</h4>
+            <p class="text-xs text-indigo-800 mb-4">Pilih jenis tes dan ketik kode soal apa saja (misal: PRE-A, POST-B, atau kode kustom Anda) untuk menampilkan seluruh 8 soal, kunci jawaban, dan pembahasannya.</p>
+            <div class="flex flex-wrap gap-3">
+              <select id="keyTestType" class="px-3.5 py-2.5 rounded-xl bg-white border border-indigo-200 text-xs font-extrabold outline-none">
+                <option value="PRE">Pre-Test</option>
+                <option value="POST">Post-Test</option>
+              </select>
+              <input id="keyCodeInput" type="text" value="PRE-A" placeholder="Ketik kode soal..."
+                class="flex-1 min-w-[180px] px-4 py-2.5 rounded-xl bg-white border border-indigo-200 text-xs font-extrabold uppercase formula-box outline-none">
+              <button onclick="previewTeacherAnswerKey()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition">
+                <i class="fa-solid fa-eye mr-1"></i> Tampilkan Soal &amp; Kunci
+              </button>
+            </div>
+          </div>
+          <div id="teacherKeyResults" class="grid md:grid-cols-2 gap-4"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MAIN APPLICATION SCRIPT (VANILLA JS + LOCALSTORAGE)
+       ============================================================ -->
+  <script>
+    /* ============================================================
+       1. LOCALSTORAGE PERSISTENCE & APPLICATION STATE
+       ============================================================ */
+    const STORAGE_KEYS = {
+      PARTICIPANTS: 'geomove_participants_v4',
+      ACTIVE_SESSION: 'geomove_active_session_v4'
+    };
+
+    let allParticipants = [];
+
+    const state = {
+      student: { id: '', name: '', kelas: '', absen: '', saved: false },
+      progress: { identity: false, preTest: false, materiLab: false, practice: false, postTest: false },
+      preTest: { code: '', questions: [], submitted: false, score: null, correct: 0 },
+      postTest: { code: '', questions: [], submitted: false, score: null, correct: 0 },
+      practice: { questions: [], submitted: false, bestScore: null, attempts: 0 },
+      reflection: { level: '', mastered: '', obstacle: '' },
+      teacherUnlocked: false,
+      lab: {
+        shape: 'triangle',
+        type: 'translasi',
+        tx: 3, ty: 2,
+        refAxis: 'x', refLineVal: 2,
+        rotAngle: 90, rotCx: 0, rotCy: 0,
+        dilK: 2, dilCx: 0, dilCy: 0,
+        animT: 1, animFrame: null
+      }
+    };
+
+    function loadParticipantsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.PARTICIPANTS);
+        allParticipants = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(allParticipants)) allParticipants = [];
+        allParticipants.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      } catch (e) {
+        allParticipants = [];
+      }
+    }
+
+    function saveParticipantsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PARTICIPANTS, JSON.stringify(allParticipants));
+      } catch (e) {
+        console.error('Gagal menyimpan rekap peserta:', e);
+      }
+    }
+
+    function saveActiveSessionToStorage() {
+      try {
+        const snapshot = {
+          student: state.student,
+          progress: state.progress,
+          preTest: {
+            code: state.preTest.code,
+            submitted: state.preTest.submitted,
+            score: state.preTest.score,
+            correct: state.preTest.correct
+          },
+          postTest: {
+            code: state.postTest.code,
+            submitted: state.postTest.submitted,
+            score: state.postTest.score,
+            correct: state.postTest.correct
+          },
+          practice: {
+            bestScore: state.practice.bestScore,
+            attempts: state.practice.attempts
+          },
+          reflection: state.reflection
+        };
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(snapshot));
+      } catch (e) {
+        console.error('Gagal menyimpan sesi aktif:', e);
+      }
+    }
+
+    function restoreActiveSessionFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved.student) Object.assign(state.student, saved.student);
+        if (saved.progress) Object.assign(state.progress, saved.progress);
+        if (saved.preTest) Object.assign(state.preTest, saved.preTest);
+        if (saved.postTest) Object.assign(state.postTest, saved.postTest);
+        if (saved.practice) Object.assign(state.practice, saved.practice);
+        if (saved.reflection) Object.assign(state.reflection, saved.reflection);
+
+        if (state.student.saved) {
+          document.getElementById('inputNama').value = state.student.name || '';
+          document.getElementById('inputKelas').value = state.student.kelas || '';
+          document.getElementById('inputAbsen').value = state.student.absen || '';
+          document.getElementById('identitySavedPill').classList.remove('hidden');
+        }
+
+        document.getElementById('refLevel').value = state.reflection.level || '';
+        document.getElementById('refMastered').value = state.reflection.mastered || '';
+        document.getElementById('refObstacle').value = state.reflection.obstacle || '';
+
+        if (state.practice.bestScore !== null) {
+          document.getElementById('latBestBadge').textContent = state.practice.bestScore;
+        }
+        document.getElementById('latAttemptsBadge').textContent = state.practice.attempts || 0;
+
+        if (state.preTest.submitted && state.preTest.score !== null) {
+          document.getElementById('preScorePill').classList.remove('hidden');
+          document.getElementById('preScorePillVal').textContent = state.preTest.score;
+          document.getElementById('preCodeInput').value = state.preTest.code || '';
+        }
+        if (state.postTest.submitted && state.postTest.score !== null) {
+          document.getElementById('postScorePill').classList.remove('hidden');
+          document.getElementById('postScorePillVal').textContent = state.postTest.score;
+          document.getElementById('postCodeInput').value = state.postTest.code || '';
+        }
+      } catch (e) {
+        console.error('Gagal memulihkan sesi aktif:', e);
+      }
+    }
+
+    function syncStudentRecord() {
+      saveActiveSessionToStorage();
+      if (!state.student.saved || !state.student.id) return;
+
+      const record = {
+        id: state.student.id,
+        name: state.student.name,
+        kelas: state.student.kelas,
+        absen: state.student.absen,
+        preTestCode: state.preTest.code || '',
+        preTestScore: state.preTest.score,
+        preTestCorrect: state.preTest.correct,
+        practiceBestScore: state.practice.bestScore,
+        practiceAttempts: state.practice.attempts,
+        postTestCode: state.postTest.code || '',
+        postTestScore: state.postTest.score,
+        postTestCorrect: state.postTest.correct,
+        refLevel: state.reflection.level || '',
+        refMastered: state.reflection.mastered || '',
+        refObstacle: state.reflection.obstacle || '',
+        updatedAt: Date.now()
+      };
+
+      const idx = allParticipants.findIndex(p => p.id === record.id);
+      if (idx >= 0) allParticipants[idx] = record;
+      else allParticipants.unshift(record);
+      allParticipants.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+      saveParticipantsToStorage();
+      renderTeacherDashboardStatsAndTable();
+    }
+
+    /* ============================================================
+       2. UI HELPERS (TOAST, CONFIRM MODAL, FORMATTER)
+       ============================================================ */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const styles = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-indigo-600 text-white'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-exclamation',
+        warning: 'fa-triangle-exclamation',
+        info: 'fa-circle-info'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold ${styles[type] || styles.info} transition-all duration-300 translate-y-2 opacity-0`;
+      el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    let confirmCallback = null;
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+    document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    });
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      if (confirmCallback) confirmCallback();
+      confirmCallback = null;
+    });
+
+    function toggleMobileNav() {
+      document.getElementById('mobileNav').classList.toggle('hidden');
+    }
+
+    function updateProgressBar() {
+      const vals = Object.values(state.progress);
+      const done = vals.filter(Boolean).length;
+      const pct = Math.round((done / vals.length) * 100);
+      document.getElementById('navProgressBar').style.width = pct + '%';
+      document.getElementById('navProgressText').textContent = pct + '%';
+      const mob = document.getElementById('mobileProgressText');
+      if (mob) mob.textContent = pct + '%';
+      saveActiveSessionToStorage();
+    }
+
+    function cleanNum(n) {
+      const r = Math.round(n * 100) / 100;
+      return Object.is(r, -0) ? 0 : r;
+    }
+
+    function fmtCoord(x, y) {
+      return `(${cleanNum(x)}, ${cleanNum(y)})`;
+    }
+
+    function formatTimestamp(ms) {
+      if (!ms) return '-';
+      try {
+        return new Date(ms).toLocaleString('id-ID', {
+          day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+        });
+      } catch {
+        return '-';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ============================================================
+       3. ENGINE GENERATOR SOAL DETERMINISTIK (FNV-1a + MULBERRY32)
+       Komposisi seimbang: 2 Translasi, 2 Refleksi, 2 Rotasi, 2 Dilatasi
+       ============================================================ */
+    function hashStringToSeed(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function mulberry32(a) {
+      return function() {
+        let t = (a += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function randInt(rng, min, max) {
+      return Math.floor(rng() * (max - min + 1)) + min;
+    }
+
+    function randNonZero(rng, min, max) {
+      let v = 0;
+      while (v === 0) v = randInt(rng, min, max);
+      return v;
+    }
+
+    function shuffleWithRng(arr, rng) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildUniqueOptions(correctCoord, distractors, rng) {
+      const correctStr = fmtCoord(correctCoord[0], correctCoord[1]);
+      const seen = new Set([correctStr]);
+      const opts = [correctStr];
+
+      for (const d of distractors) {
+        if (opts.length >= 4) break;
+        const s = fmtCoord(d[0], d[1]);
+        if (!seen.has(s)) {
+          seen.add(s);
+          opts.push(s);
+        }
+      }
+
+      let offset = 1;
+      while (opts.length < 4) {
+        const fb = fmtCoord(correctCoord[0] + offset, correctCoord[1] - offset);
+        if (!seen.has(fb)) {
+          seen.add(fb);
+          opts.push(fb);
+        }
+        offset = offset > 0 ? -offset : -offset + 1;
+      }
+
+      const shuffled = shuffleWithRng(opts, rng);
+      return { options: shuffled, correctIndex: shuffled.indexOf(correctStr) };
+    }
+
+    function generateTranslasiPair(rng) {
+      const labels = ['A', 'B', 'P', 'Q', 'K', 'M'];
+
+      // Soal 1: Mencari koordinat bayangan hasil translasi
+      const l1 = labels[randInt(rng, 0, 2)];
+      const x1 = randNonZero(rng, -7, 7);
+      const y1 = randNonZero(rng, -7, 7);
+      const a1 = randNonZero(rng, -6, 6);
+      const b1 = randNonZero(rng, -6, 6);
+      const rx1 = x1 + a1;
+      const ry1 = y1 + b1;
+      const opt1 = buildUniqueOptions([rx1, ry1], [
+        [x1 - a1, y1 - b1],
+        [x1 + a1, y1 - b1],
+        [x1 - a1, y1 + b1],
+        [x1 + b1, y1 + a1],
+        [rx1 + 2, ry1]
+      ], rng);
+
+      const q1 = {
+        topic: 'Translasi',
+        question: `Titik ${l1}${fmtCoord(x1, y1)} ditranslasikan oleh T${fmtCoord(a1, b1)}. Koordinat bayangan ${l1}' adalah...`,
+        options: opt1.options,
+        correctIndex: opt1.correctIndex,
+        explanation: `Rumus Translasi: (x', y') = (x + a, y + b). Maka x' = ${x1} + (${a1}) = ${rx1} dan y' = ${y1} + (${b1}) = ${ry1}. Jadi bayangannya adalah ${l1}'${fmtCoord(rx1, ry1)}.`
+      };
+
+      // Soal 2: Mencari titik asal atau komponen vektor translasi T(a, b)
+      const l2 = labels[randInt(rng, 3, 5)];
+      const x2 = randNonZero(rng, -6, 6);
+      const y2 = randNonZero(rng, -6, 6);
+      const a2 = randNonZero(rng, -6, 6);
+      const b2 = randNonZero(rng, -6, 6);
+      const bx2 = x2 + a2;
+      const by2 = y2 + b2;
+      const askOrigin = rng() < 0.5;
+
+      let q2;
+      if (askOrigin) {
+        const opt2 = buildUniqueOptions([x2, y2], [
+          [bx2 + a2, by2 + b2],
+          [bx2 - a2, by2 + b2],
+          [bx2 + a2, by2 - b2],
+          [a2 - bx2, b2 - by2]
+        ], rng);
+        q2 = {
+          topic: 'Translasi',
+          question: `Bayangan titik ${l2} oleh translasi T${fmtCoord(a2, b2)} adalah ${l2}'${fmtCoord(bx2, by2)}. Koordinat titik asal ${l2} adalah...`,
+          options: opt2.options,
+          correctIndex: opt2.correctIndex,
+          explanation: `Rumus Titik Asal: x = x' − a dan y = y' − b. Maka x = ${bx2} − (${a2}) = ${x2} dan y = ${by2} − (${b2}) = ${y2}. Jadi titik asal ${l2}${fmtCoord(x2, y2)}.`
+        };
+      } else {
+        const opt2 = buildUniqueOptions([a2, b2], [
+          [-a2, -b2],
+          [bx2 + x2, by2 + y2],
+          [a2, -b2],
+          [-a2, b2],
+          [b2, a2]
+        ], rng);
+        q2 = {
+          topic: 'Translasi',
+          question: `Titik ${l2}${fmtCoord(x2, y2)} ditranslasikan oleh T(a, b) sehingga menghasilkan bayangan ${l2}'${fmtCoord(bx2, by2)}. Komponen translasi T(a, b) adalah...`,
+          options: opt2.options,
+          correctIndex: opt2.correctIndex,
+          explanation: `Rumus Komponen Translasi: a = x' − x dan b = y' − y. Maka a = ${bx2} − (${x2}) = ${a2} dan b = ${by2} − (${y2}) = ${b2}. Jadi T${fmtCoord(a2, b2)}.`
+        };
+      }
+
+      return [q1, q2];
+    }
+
+    function generateRefleksiPair(rng) {
+      const mirrors = shuffleWithRng(['x', 'y', 'origin', 'yx', 'y-x', 'xh', 'yk'], rng).slice(0, 2);
+      const letters = ['C', 'D', 'R', 'S'];
+
+      return mirrors.map((m, idx) => {
+        const lbl = letters[idx + randInt(rng, 0, 1)];
+        let x = randNonZero(rng, -7, 7);
+        let y = randNonZero(rng, -7, 7);
+        if (Math.abs(x) === Math.abs(y)) y = y > 0 ? y + 2 : y - 2;
+
+        let ans, desc, exp, distractors;
+        if (m === 'x') {
+          ans = [x, -y];
+          desc = 'terhadap Sumbu-X';
+          exp = `Rumus Refleksi Sumbu-X: (x, y) → (x, -y). Maka ${lbl}${fmtCoord(x, y)} → ${lbl}'${fmtCoord(ans[0], ans[1])}.`;
+          distractors = [[-x, y], [-x, -y], [y, x], [-y, x]];
+        } else if (m === 'y') {
+          ans = [-x, y];
+          desc = 'terhadap Sumbu-Y';
+          exp = `Rumus Refleksi Sumbu-Y: (x, y) → (-x, y). Maka ${lbl}${fmtCoord(x, y)} → ${lbl}'${fmtCoord(ans[0], ans[1])}.`;
+          distractors = [[x, -y], [-x, -y], [y, -x], [y, x]];
+        } else if (m === 'origin') {
+          ans = [-x, -y];
+          desc = 'terhadap titik asal O(0, 0)';
+          exp = `Rumus Refleksi Titik Asal O(0,0): (x, y) → (-x, -y). Maka ${lbl}'${fmtCoord(ans[0], ans[1])}.`;
+          distractors = [[x, -y], [-x, y], [-y, -x], [y, x]];
+        } else if (m === 'yx') {
+          ans = [y, x];
+          desc = 'terhadap garis y = x';
+          exp = `Rumus Refleksi Garis y = x: (x, y) → (y, x). Posisi x dan y ditukar sehingga ${lbl}'${fmtCoord(ans[0], ans[1])}.`;
+          distractors = [[-y, -x], [-x, y], [x, -y], [-y, x]];
+        } else if (m === 'y-x') {
+          ans = [-y, -x];
+          desc = 'terhadap garis y = -x';
+          exp = `Rumus Refleksi Garis y = -x: (x, y) → (-y, -x). Maka ${lbl}${fmtCoord(x, y)} → ${lbl}'${fmtCoord(ans[0], ans[1])}.`;
+          distractors = [[y, x], [-x, -y], [y, -x], [-y, x]];
+        } else if (m === 'xh') {
+          const h = randNonZero(rng, -4, 4);
+          ans = [2 * h - x, y];
+          desc = `terhadap garis x = ${h}`;
+          exp = `Rumus Refleksi Garis x = h: (2h − x, y). Maka x' = 2(${h}) − (${x}) = ${ans[0]} dan y' = ${y}. Jadi ${lbl}'${fmtCoord(ans[0], ans[1])}.`;
+          distractors = [[h - x, y], [2 * h + x, y], [x, 2 * h - y], [-x, y]];
+        } else {
+          const k = randNonZero(rng, -4, 4);
+          ans = [x, 2 * k - y];
+          desc = `terhadap garis y = ${k}`;
+          exp = `Rumus Refleksi Garis y = k: (x, 2k − y). Maka x' = ${x} dan y' = 2(${k}) − (${y}) = ${ans[1]}. Jadi ${lbl}'${fmtCoord(ans[0], ans[1])}.`;
+          distractors = [[x, k - y], [x, 2 * k + y], [2 * k - x, y], [x, -y]];
+        }
+
+        const built = buildUniqueOptions(ans, distractors, rng);
+        return {
+          topic: 'Refleksi',
+          question: `Bayangan titik ${lbl}${fmtCoord(x, y)} jika dicerminkan (refleksi) ${desc} adalah...`,
+          options: built.options,
+          correctIndex: built.correctIndex,
+          explanation: exp
+        };
+      });
+    }
+
+    function generateRotasiPair(rng) {
+      const angles = [
+        { deg: '+90° (berlawanan jarum jam)', fn: (dx, dy) => [-dy, dx], rule: '(-y, x)' },
+        { deg: '-90° (searah jarum jam)', fn: (dx, dy) => [dy, -dx], rule: '(y, -x)' },
+        { deg: '180°', fn: (dx, dy) => [-dx, -dy], rule: '(-x, -y)' },
+        { deg: '+270° (berlawanan jarum jam)', fn: (dx, dy) => [dy, -dx], rule: '(y, -x) [setara -90°]' }
+      ];
+      const picked = shuffleWithRng(angles, rng).slice(0, 2);
+
+      // Soal 1: Rotasi pusat O(0, 0)
+      let x1 = randNonZero(rng, -7, 7);
+      let y1 = randNonZero(rng, -7, 7);
+      if (Math.abs(x1) === Math.abs(y1)) x1 = x1 > 0 ? x1 + 2 : x1 - 2;
+      const ans1 = picked[0].fn(x1, y1);
+      const opt1 = buildUniqueOptions(ans1, [
+        [-y1, x1], [y1, -x1], [-x1, -y1], [y1, x1], [-x1, y1], [x1, -y1]
+      ], rng);
+
+      const q1 = {
+        topic: 'Rotasi',
+        question: `Titik E${fmtCoord(x1, y1)} dirotasikan dengan pusat O(0, 0) sejauh ${picked[0].deg}. Koordinat bayangan E' adalah...`,
+        options: opt1.options,
+        correctIndex: opt1.correctIndex,
+        explanation: `Rumus Rotasi pusat O(0,0) sudut ${picked[0].deg}: ${picked[0].rule}. Maka E${fmtCoord(x1, y1)} → E'${fmtCoord(ans1[0], ans1[1])}.`
+      };
+
+      // Soal 2: Rotasi pusat P(a, b)
+      const a = randNonZero(rng, -3, 3);
+      const b = randNonZero(rng, -3, 3);
+      let x2 = randNonZero(rng, -5, 5);
+      let y2 = randNonZero(rng, -5, 5);
+      if (x2 === a) x2 += 2;
+      if (y2 === b) y2 -= 2;
+      if (Math.abs(x2 - a) === Math.abs(y2 - b)) x2 += 1;
+
+      const dx = x2 - a;
+      const dy = y2 - b;
+      const [rdx, rdy] = picked[1].fn(dx, dy);
+      const ans2 = [rdx + a, rdy + b];
+      const [oRx, oRy] = picked[1].fn(x2, y2);
+      const opt2 = buildUniqueOptions(ans2, [
+        [oRx, oRy],
+        [rdx, rdy],
+        [rdx - a, rdy - b],
+        [-rdx + a, -rdy + b],
+        [rdy + a, rdx + b]
+      ], rng);
+
+      const q2 = {
+        topic: 'Rotasi',
+        question: `Titik F${fmtCoord(x2, y2)} dirotasikan dengan pusat P${fmtCoord(a, b)} sejauh ${picked[1].deg}. Koordinat bayangan F' adalah...`,
+        options: opt2.options,
+        correctIndex: opt2.correctIndex,
+        explanation: `Langkah 1 (kurangi pusat P): dx = ${x2} − (${a}) = ${dx}, dy = ${y2} − (${b}) = ${dy}. Langkah 2 (putar ${picked[1].deg}): (${rdx}, ${rdy}). Langkah 3 (tambah pusat P): x' = ${rdx} + (${a}) = ${ans2[0]}, y' = ${rdy} + (${b}) = ${ans2[1]}. Jadi F'${fmtCoord(ans2[0], ans2[1])}.`
+      };
+
+      return [q1, q2];
+    }
+
+    function generateDilatasiPair(rng) {
+      // Soal 1: Dilatasi pusat O(0, 0) dengan faktor skala bulat atau pecahan sederhana (1/2, -1/2)
+      const kOptions = [
+        { val: 2, label: '2' },
+        { val: 3, label: '3' },
+        { val: -2, label: '-2' },
+        { val: 0.5, label: '1/2' },
+        { val: -0.5, label: '-1/2' }
+      ];
+      const kPick = kOptions[randInt(rng, 0, kOptions.length - 1)];
+      let x1 = randNonZero(rng, -5, 5);
+      let y1 = randNonZero(rng, -5, 5);
+      if (Math.abs(kPick.val) === 0.5) {
+        x1 = randNonZero(rng, -4, 4) * 2;
+        y1 = randNonZero(rng, -4, 4) * 2;
+      }
+      const rx1 = cleanNum(kPick.val * x1);
+      const ry1 = cleanNum(kPick.val * y1);
+
+      const opt1 = buildUniqueOptions([rx1, ry1], [
+        [-rx1, -ry1],
+        [cleanNum(x1 * 2), cleanNum(y1 * 2)],
+        [rx1, -ry1],
+        [-rx1, ry1],
+        [ry1, rx1]
+      ], rng);
+
+      const q1 = {
+        topic: 'Dilatasi',
+        question: `Titik K${fmtCoord(x1, y1)} didilatasikan dengan pusat O(0, 0) dan faktor skala k = ${kPick.label}. Koordinat bayangan K' adalah...`,
+        options: opt1.options,
+        correctIndex: opt1.correctIndex,
+        explanation: `Rumus Dilatasi pusat O(0,0): (k·x, k·y). Maka x' = (${kPick.label}) × (${x1}) = ${rx1} dan y' = (${kPick.label}) × (${y1}) = ${ry1}. Jadi K'${fmtCoord(rx1, ry1)}.`
+      };
+
+      // Soal 2: Dilatasi pusat P(a, b)
+      const k2Choices = [2, 3, -2, -3];
+      const k2 = k2Choices[randInt(rng, 0, k2Choices.length - 1)];
+      const a = randNonZero(rng, -3, 3);
+      const b = randNonZero(rng, -3, 3);
+      let x2 = randNonZero(rng, -4, 4);
+      let y2 = randNonZero(rng, -4, 4);
+      if (x2 === a) x2 += 2;
+      if (y2 === b) y2 -= 2;
+      const rx2 = k2 * (x2 - a) + a;
+      const ry2 = k2 * (y2 - b) + b;
+
+      const opt2 = buildUniqueOptions([rx2, ry2], [
+        [k2 * x2, k2 * y2],
+        [k2 * (x2 - a), k2 * (y2 - b)],
+        [k2 * (x2 + a) - a, k2 * (y2 + b) - b],
+        [rx2 + a, ry2 + b]
+      ], rng);
+
+      const q2 = {
+        topic: 'Dilatasi',
+        question: `Titik L${fmtCoord(x2, y2)} didilatasikan dengan pusat P${fmtCoord(a, b)} dan faktor skala k = ${k2}. Koordinat bayangan L' adalah...`,
+        options: opt2.options,
+        correctIndex: opt2.correctIndex,
+        explanation: `Rumus Dilatasi pusat P(a,b): x' = k(x − a) + a = ${k2}(${x2} − (${a})) + (${a}) = ${rx2}; y' = k(y − b) + b = ${k2}(${y2} − (${b})) + (${b}) = ${ry2}. Jadi L'${fmtCoord(rx2, ry2)}.`
+      };
+
+      return [q1, q2];
+    }
+
+    function generateQuestionSet(namespace, code) {
+      const normalized = `${namespace.toUpperCase()}::${String(code).trim().toUpperCase()}`;
+      const rng = mulberry32(hashStringToSeed(normalized));
+      const all8 = [
+        ...generateTranslasiPair(rng),
+        ...generateRefleksiPair(rng),
+        ...generateRotasiPair(rng),
+        ...generateDilatasiPair(rng)
+      ];
+      return shuffleWithRng(all8, rng).map((q, i) => ({ ...q, number: i + 1 }));
+    }
+
+    /* ============================================================
+       4. BAGIAN 01 — IDENTITAS PESERTA
+       ============================================================ */
+    document.getElementById('identityForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('inputNama').value.trim();
+      const kelas = document.getElementById('inputKelas').value.trim().toUpperCase();
+      const absen = document.getElementById('inputAbsen').value.trim();
+
+      if (!name || !kelas || !absen) {
+        showToast('Mohon lengkapi Nama Lengkap, Kelas, dan Nomor Absen.', 'warning');
+        return;
+      }
+
+      if (!state.student.id) {
+        state.student.id = `${kelas.replace(/[^A-Z0-9]/g, '')}_${absen.replace(/[^a-zA-Z0-9]/g, '')}_${Date.now().toString(36)}`;
+      }
+      state.student.name = name;
+      state.student.kelas = kelas;
+      state.student.absen = absen;
+      state.student.saved = true;
+      state.progress.identity = true;
+
+      document.getElementById('identitySavedPill').classList.remove('hidden');
+      unlockCodedTestsUI();
+      updateProgressBar();
+      updateRaporUI();
+      syncStudentRecord();
+      showToast(`Profil ${name} tersimpan! Silakan lanjut ke Pre-Test.`, 'success');
+      document.getElementById('pretest').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    function unlockCodedTestsUI() {
+      const isSaved = state.student.saved;
+      document.getElementById('preIdentityWarning').classList.toggle('hidden', isSaved);
+      document.getElementById('preCodePanel').classList.toggle('hidden', !isSaved);
+      document.getElementById('postIdentityWarning').classList.toggle('hidden', isSaved);
+      document.getElementById('postCodePanel').classList.toggle('hidden', !isSaved);
+      document.getElementById('practiceIdentityNote').classList.toggle('hidden', isSaved);
+    }
+
+    function confirmNewStudentSession() {
+      openConfirmModal(
+        'Mulai Sesi Peserta Baru?',
+        'Formulir dan hasil di layar saat ini akan direset untuk siswa berikutnya. Data siswa sebelumnya tetap tersimpan aman di Dashboard Rekap Guru.',
+        () => {
+          state.student = { id: '', name: '', kelas: '', absen: '', saved: false };
+          state.progress = { identity: false, preTest: false, materiLab: false, practice: false, postTest: false };
+          state.preTest = { code: '', questions: [], submitted: false, score: null, correct: 0 };
+          state.postTest = { code: '', questions: [], submitted: false, score: null, correct: 0 };
+          state.practice = { questions: [], submitted: false, bestScore: null, attempts: 0 };
+          state.reflection = { level: '', mastered: '', obstacle: '' };
+
+          localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+          document.getElementById('identityForm').reset();
+          document.getElementById('identitySavedPill').classList.add('hidden');
+          document.getElementById('preQuestionsWrap').classList.add('hidden');
+          document.getElementById('postQuestionsWrap').classList.add('hidden');
+          document.getElementById('preScorePill').classList.add('hidden');
+          document.getElementById('postScorePill').classList.add('hidden');
+          document.getElementById('preCodeInput').value = '';
+          document.getElementById('postCodeInput').value = '';
+          document.getElementById('refLevel').value = '';
+          document.getElementById('refMastered').value = '';
+          document.getElementById('refObstacle').value = '';
+          document.getElementById('latBestBadge').textContent = '-';
+          document.getElementById('latAttemptsBadge').textContent = '0';
+
+          unlockCodedTestsUI();
+          generateNewPracticeSet(false);
+          updateProgressBar();
+          updateRaporUI();
+          showToast('Sesi baru siap diisi untuk peserta berikutnya.', 'info');
+        }
+      );
+    }
+
+    /* ============================================================
+       5. PRE-TEST & POST-TEST BERBASIS KODE
+       ============================================================ */
+    const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
+
+    function renderQuestionCards(containerId, questions, inputPrefix, locked = false) {
+      const container = document.getElementById(containerId);
+      const topicColors = {
+        Translasi: 'bg-blue-50 text-blue-700 border-blue-200',
+        Refleksi: 'bg-purple-50 text-purple-700 border-purple-200',
+        Rotasi: 'bg-orange-50 text-orange-700 border-orange-200',
+        Dilatasi: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      };
+
+      container.innerHTML = questions.map((q, idx) => `
+        <div id="${inputPrefix}-card-${idx}" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80 transition">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white font-extrabold text-xs flex items-center justify-center">${idx + 1}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${topicColors[q.topic] || ''}">${q.topic}</span>
+          </div>
+          <p class="text-sm font-bold text-slate-900 leading-relaxed mb-4">${q.question}</p>
+          <div class="space-y-2">
+            ${q.options.map((opt, oIdx) => `
+              <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-indigo-50/50 hover:border-indigo-300 cursor-pointer transition">
+                <input type="radio" name="${inputPrefix}-q-${idx}" value="${oIdx}" ${locked ? 'disabled' : ''} class="w-4 h-4 accent-indigo-600 shrink-0">
+                <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 font-extrabold text-xs flex items-center justify-center shrink-0">${OPTION_LETTERS[oIdx]}</span>
+                <span class="text-xs sm:text-sm font-bold text-slate-800 formula-box">${opt}</span>
+              </label>
+            `).join('')}
+          </div>
+          <div id="${inputPrefix}-exp-${idx}" class="hidden mt-3.5 p-3.5 rounded-2xl text-xs leading-relaxed font-medium"></div>
+        </div>
+      `).join('');
+    }
+
+    function quickFillCode(type, code) {
+      document.getElementById(type === 'PRE' ? 'preCodeInput' : 'postCodeInput').value = code;
+      startCodedTest(type);
+    }
+
+    function startCodedTest(type) {
+      if (!state.student.saved) {
+        showToast('Simpan Identitas Peserta di Bagian 01 terlebih dahulu!', 'warning');
+        return;
+      }
+      const isPre = type === 'PRE';
+      const target = isPre ? state.preTest : state.postTest;
+
+      const inputEl = document.getElementById(isPre ? 'preCodeInput' : 'postCodeInput');
+      const code = inputEl.value.trim().toUpperCase();
+      if (!code) {
+        showToast(`Masukkan kode ${isPre ? 'Pre-Test' : 'Post-Test'} terlebih dahulu.`, 'warning');
+        inputEl.focus();
+        return;
+      }
+
+      const questions = generateQuestionSet(type, code);
+      target.code = code;
+      target.questions = questions;
+      target.submitted = false;
+
+      document.getElementById(isPre ? 'preActiveCodeBadge' : 'postActiveCodeBadge').textContent = code;
+      document.getElementById(isPre ? 'preQuestionsWrap' : 'postQuestionsWrap').classList.remove('hidden');
+      document.getElementById(isPre ? 'preSubmitRow' : 'postSubmitRow').classList.remove('hidden');
+      document.getElementById(isPre ? 'preResultBanner' : 'postResultBanner').classList.add('hidden');
+      document.getElementById(isPre ? 'preChangeCodeBtn' : 'postChangeCodeBtn').classList.remove('hidden');
+
+      renderQuestionCards(isPre ? 'preQuestionsGrid' : 'postQuestionsGrid', questions, isPre ? 'pre' : 'post', false);
+      showToast(`8 soal ${isPre ? 'Pre-Test' : 'Post-Test'} kode ${code} siap dikerjakan!`, 'info');
+    }
+
+    function changeCodedTest(type) {
+      const isPre = type === 'PRE';
+      document.getElementById(isPre ? 'preQuestionsWrap' : 'postQuestionsWrap').classList.add('hidden');
+      document.getElementById(isPre ? 'preCodeInput' : 'postCodeInput').focus();
+    }
+
+    function submitCodedTest(type) {
+      const isPre = type === 'PRE';
+      const target = isPre ? state.preTest : state.postTest;
+      const prefix = isPre ? 'pre' : 'post';
+
+      let correct = 0;
+      let unanswered = 0;
+      target.questions.forEach((_, idx) => {
+        if (!document.querySelector(`input[name="${prefix}-q-${idx}"]:checked`)) unanswered++;
+      });
+
+      if (unanswered > 0) {
+        showToast(`Masih ada ${unanswered} soal belum dijawab. Lengkapi semua nomor ya!`, 'warning');
+        return;
+      }
+
+      target.questions.forEach((q, idx) => {
+        const radios = document.querySelectorAll(`input[name="${prefix}-q-${idx}"]`);
+        let chosen = -1;
+        radios.forEach(r => {
+          r.disabled = true;
+          if (r.checked) chosen = parseInt(r.value, 10);
+        });
+
+        const card = document.getElementById(`${prefix}-card-${idx}`);
+        const expEl = document.getElementById(`${prefix}-exp-${idx}`);
+        expEl.classList.remove('hidden');
+
+        if (chosen === q.correctIndex) {
+          correct++;
+          card.classList.add('border-emerald-300', 'bg-emerald-50/25');
+          expEl.className = 'mt-3.5 p-3.5 rounded-2xl text-xs leading-relaxed font-medium bg-emerald-50 text-emerald-900 border border-emerald-200';
+          expEl.innerHTML = `<strong class="text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>Benar!</strong> ${q.explanation}`;
+        } else {
+          card.classList.add('border-rose-300', 'bg-rose-50/25');
+          expEl.className = 'mt-3.5 p-3.5 rounded-2xl text-xs leading-relaxed font-medium bg-rose-50 text-rose-900 border border-rose-200';
+          expEl.innerHTML = `<strong class="text-rose-700"><i class="fa-solid fa-circle-xmark mr-1"></i>Kurang tepat.</strong> Kunci: <strong>${OPTION_LETTERS[q.correctIndex]}. ${q.options[q.correctIndex]}</strong>. ${q.explanation}`;
+        }
+      });
+
+      const score = Math.round((correct / target.questions.length) * 100);
+      const wrong = target.questions.length - correct;
+      target.submitted = true;
+      target.score = score;
+      target.correct = correct;
+
+      if (isPre) {
+        state.progress.preTest = true;
+        document.getElementById('preScorePill').classList.remove('hidden');
+        document.getElementById('preScorePillVal').textContent = score;
+      } else {
+        state.progress.postTest = true;
+        document.getElementById('postScorePill').classList.remove('hidden');
+        document.getElementById('postScorePillVal').textContent = score;
+      }
+
+      document.getElementById(isPre ? 'preSubmitRow' : 'postSubmitRow').classList.add('hidden');
+      const banner = document.getElementById(isPre ? 'preResultBanner' : 'postResultBanner');
+      banner.classList.remove('hidden');
+      const passed = score >= 75;
+
+      let comparisonNote = '';
+      if (!isPre && state.preTest.score !== null) {
+        const diff = score - state.preTest.score;
+        comparisonNote = diff > 0
+          ? ` Meningkat <strong>+${diff} poin</strong> dari Pre-Test (${state.preTest.score})!`
+          : diff === 0
+            ? ` Sama dengan nilai Pre-Test (${state.preTest.score}).`
+            : ` Selisih ${diff} poin dibandingkan Pre-Test (${state.preTest.score}).`;
+      }
+
+      banner.className = `p-6 rounded-3xl border ${passed ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-indigo-50 border-indigo-200 text-indigo-900'}`;
+      banner.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="font-extrabold text-base">${isPre ? 'Pre-Test Selesai!' : 'Post-Test Selesai!'} Skor: ${score}/100 (Benar ${correct}, Salah ${wrong}) ${!isPre ? (passed ? '— Tuntas KKM 75!' : '— Perlu Pendalaman') : ''}</p>
+            <p class="text-xs sm:text-sm opacity-90 mt-1">${isPre ? 'Pembahasan lengkap sudah muncul di setiap nomor. Lanjutkan ke Modul Materi dan Lab Kartesius!' : 'Hasil akhir sudah tersimpan ke Rapor Digital & Rekap Guru.' + comparisonNote}</p>
+          </div>
+          <a href="${isPre ? '#materi' : '#rapor'}" class="shrink-0 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold text-center">
+            ${isPre ? 'Lanjut ke Materi →' : 'Lihat Rapor Digital →'}
+          </a>
+        </div>
+      `;
+
+      updateProgressBar();
+      updateRaporUI();
+      syncStudentRecord();
+      showToast(`Hasil ${isPre ? 'Pre-Test' : 'Post-Test'} (${score}) berhasil disimpan!`, 'success');
+    }
+
+    /* ============================================================
+       6. BAGIAN 03 — MODUL MATERI LENGKAP & PENERAPAN DUNIA NYATA
+       ============================================================ */
+    const MATERI_CONTENT = {
+      translasi: {
+        title: 'Translasi (Pergeseran)',
+        highlightFormula: "A(x, y)  —T(a, b)→  A'(x + a, y + b)",
+        desc: 'Translasi memindahkan setiap titik pada bangun datar dengan jarak dan arah yang sama mengikuti vektor translasi T(a, b). Bangun hasil translasi selalu <strong>kongruen</strong> (bentuk, ukuran, dan arah hadap tetap sama).',
+        tableTitle: 'Rumus & Aturan Pergeseran',
+        rows: [
+          ['Bayangan Titik A(x, y)', "A'(x + a, y + b)"],
+          ['Mencari Vektor T(a, b)', "a = x' − x   dan   b = y' − y"],
+          ['Mencari Titik Asal A(x, y)', "x = x' − a   dan   y = y' − b"],
+          ['Arah Horizontal (a)', 'a > 0 geser KANAN,   a < 0 geser KIRI'],
+          ['Arah Vertikal (b)', 'b > 0 geser ATAS,    b < 0 geser BAWAH']
+        ],
+        exampleQ: 'Titik P(3, -4) ditranslasikan oleh T(-2, 5). Tentukan koordinat bayangan P\'!',
+        exampleA: "x' = x + a = 3 + (-2) = 1 dan y' = y + b = -4 + 5 = 1. Jadi koordinat bayangannya adalah P'(1, 1).",
+        tip: 'Ingat kata kunci "TAMBAH"! Translasi cukup menjumlahkan koordinat asal (x, y) dengan komponen geser (a, b).',
+        realTitle: 'Penerapan Dunia Nyata: Eskalator & Bidak Catur',
+        realDesc: 'Gerakan orang yang berdiri di tangga eskalator dan langkah lurus bidak catur memindahkan posisi benda tanpa mengubah bentuk atau ukurannya.',
+        svg: `<svg width="92" height="60" viewBox="0 0 92 60" fill="none">
+                <rect x="8" y="34" width="20" height="18" rx="4" fill="#2563eb" fill-opacity="0.2" stroke="#2563eb" stroke-width="2"/>
+                <path d="M33 41 L56 19" stroke="#f97316" stroke-width="2.5" stroke-dasharray="4 3"/>
+                <polygon points="58,17 49,18 57,26" fill="#f97316"/>
+                <rect x="62" y="6" width="20" height="18" rx="4" fill="#f97316" fill-opacity="0.22" stroke="#ea580c" stroke-width="2"/>
+              </svg>`
+      },
+      refleksi: {
+        title: 'Refleksi (Pencerminan)',
+        highlightFormula: "Jarak Titik ke Cermin = Jarak Bayangan ke Cermin",
+        desc: 'Refleksi memindahkan setiap titik bangun datar menggunakan sifat pencerminan pada cermin datar. Ukuran dan bentuk bangun tetap sama (kongruen), namun posisinya saling berhadapan terhadap garis/titik cermin.',
+        tableTitle: 'Tabel Lengkap 7 Jenis Pencerminan',
+        rows: [
+          ['1. Sumbu-X (y = 0)', "A(x, y)  →  A'(x, -y)"],
+          ['2. Sumbu-Y (x = 0)', "A(x, y)  →  A'(-x, y)"],
+          ['3. Titik Asal O(0, 0)', "A(x, y)  →  A'(-x, -y)"],
+          ['4. Garis y = x', "A(x, y)  →  A'(y, x)"],
+          ['5. Garis y = -x', "A(x, y)  →  A'(-y, -x)"],
+          ['6. Garis x = h', "A(x, y)  →  A'(2h − x, y)"],
+          ['7. Garis y = k', "A(x, y)  →  A'(x, 2k − y)"]
+        ],
+        exampleQ: 'Titik B(4, -2) dicerminkan terhadap garis x = 3. Tentukan bayangan B\'!',
+        exampleA: "Gunakan rumus garis x = h: (2h − x, y). Maka x' = 2(3) − 4 = 2 dan y' = -2 (tetap). Jadi B'(2, -2).",
+        tip: 'Sumbu-X → X tetap, Y dinegatifkan. Sumbu-Y → Y tetap, X dinegatifkan. Garis y = x → cukup tukar posisi x dan y!',
+        realTitle: 'Penerapan Dunia Nyata: Cermin & Motif Batik Simetris',
+        realDesc: 'Pantulan wajah di cermin datar, bayangan gunung di permukaan danau tenang, serta pola simetris pada kain batik tradisional memakai konsep refleksi.',
+        svg: `<svg width="92" height="60" viewBox="0 0 92 60" fill="none">
+                <line x1="46" y1="4" x2="46" y2="56" stroke="#7c3aed" stroke-width="2.5" stroke-dasharray="4 3"/>
+                <polygon points="12,48 37,48 29,14" fill="#2563eb" fill-opacity="0.2" stroke="#2563eb" stroke-width="2"/>
+                <polygon points="80,48 55,48 63,14" fill="#f97316" fill-opacity="0.22" stroke="#ea580c" stroke-width="2"/>
+              </svg>`
+      },
+      rotasi: {
+        title: 'Rotasi (Perputaran)',
+        highlightFormula: "+θ = Berlawanan Jarum Jam (CCW)  |  −θ = Searah Jarum Jam (CW)",
+        desc: 'Rotasi memutar setiap titik bangun datar mengelilingi pusat putaran (O(0,0) atau P(a,b)) sejauh sudut putar θ tertentu. Bentuk dan ukuran bangun tidak berubah (kongruen).',
+        tableTitle: 'Tabel Sudut Rotasi Pusat O(0, 0) & Pusat P(a, b)',
+        rows: [
+          ['Pusat O(0,0), +90° (CCW) / −270°', "A(x, y)  →  A'(-y, x)"],
+          ['Pusat O(0,0), −90° (CW) / +270°', "A(x, y)  →  A'(y, -x)"],
+          ['Pusat O(0,0), +180° / −180°', "A(x, y)  →  A'(-x, -y)"],
+          ['Pusat P(a,b), +90° (CCW)', "A'( −(y − b) + a,  (x − a) + b )"],
+          ['Pusat P(a,b), −90° (CW) / +270°', "A'( (y − b) + a,  −(x − a) + b )"],
+          ['Pusat P(a,b), ±180°', "A'( −(x − a) + a,  −(y − b) + b )"]
+        ],
+        exampleQ: 'Titik F(5, 2) dirotasikan +90° (berlawanan jarum jam) terhadap pusat P(1, 1). Tentukan F\'!',
+        exampleA: "1) Kurangi pusat: dx = 5−1 = 4, dy = 2−1 = 1. 2) Putar +90°: (-dy, dx) = (-1, 4). 3) Tambah pusat: (-1+1, 4+1) = F'(0, 5).",
+        tip: 'Rotasi ±90° selalu MENUKAR x dan y! Untuk pusat P(a, b), ingat 3 langkah: "Kurangi pusat → Putar seperti di O → Tambah pusat lagi".',
+        realTitle: 'Penerapan Dunia Nyata: Bianglala & Jarum Jam',
+        realDesc: 'Putaran kabin bianglala pada poros tengah, gerak jarum jam dinding, serta baling-baling kincir angin menerapkan prinsip rotasi.',
+        svg: `<svg width="92" height="60" viewBox="0 0 92 60" fill="none">
+                <circle cx="46" cy="30" r="21" stroke="#f97316" stroke-width="2" stroke-dasharray="4 3"/>
+                <circle cx="46" cy="30" r="3.5" fill="#ea580c"/>
+                <line x1="46" y1="30" x2="46" y2="9" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="46" y1="30" x2="65" y2="38" stroke="#ea580c" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>`
+      },
+      dilatasi: {
+        title: 'Dilatasi (Perkalian / Skala)',
+        highlightFormula: "Pusat O: (k·x, k·y)  |  Pusat P(a,b): (k(x−a)+a, k(y−b)+b)",
+        desc: 'Dilatasi mengubah ukuran bangun datar (perbesaran atau perkecilan) berdasarkan faktor skala <strong>k</strong> terhadap pusat tertentu. Hasil dilatasi selalu <strong>sebangun</strong> dengan bangun asal.',
+        tableTitle: 'Rumus & Sifat Faktor Skala (k)',
+        rows: [
+          ['Pusat O(0, 0), skala k', "A(x, y)  →  A'(k·x, k·y)"],
+          ['Pusat P(a, b), skala k', "A'( k(x − a) + a,  k(y − b) + b )"],
+          ['k > 1', 'Bangun diperbesar searah pusat dilatasi'],
+          ['0 < k < 1', 'Bangun diperkecil searah pusat dilatasi'],
+          ['k < 0', 'Bayangan berlawanan arah (terbalik) dari pusat']
+        ],
+        exampleQ: 'Titik L(4, 3) didilatasikan dengan pusat P(1, 1) dan faktor skala k = 2. Tentukan L\'!',
+        exampleA: "x' = 2(4 − 1) + 1 = 2(3) + 1 = 7 dan y' = 2(3 − 1) + 1 = 2(2) + 1 = 5. Jadi bayangannya adalah L'(7, 5).",
+        tip: 'Ingat kata kunci "KALI"! Di pusat O(0,0), kalikan langsung dengan k. Di pusat P(a,b), kalikan jaraknya dari pusat dengan k lalu tambahkan pusat.',
+        realTitle: 'Penerapan Dunia Nyata: Zoom Kamera & Maket Bangunan',
+        realDesc: 'Fitur zoom-in/zoom-out foto pada layar kamera ponsel serta pembuatan miniatur/maket arsitektur berskala menerapkan konsep dilatasi.',
+        svg: `<svg width="92" height="60" viewBox="0 0 92 60" fill="none">
+                <rect x="10" y="28" width="18" height="18" rx="3" fill="#2563eb" fill-opacity="0.2" stroke="#2563eb" stroke-width="2"/>
+                <rect x="42" y="10" width="36" height="36" rx="5" fill="#10b981" fill-opacity="0.22" stroke="#059669" stroke-width="2"/>
+              </svg>`
+      }
+    };
+
+    function switchMateri(key, markProgress = true) {
+      if (markProgress) {
+        state.progress.materiLab = true;
+        updateProgressBar();
+      }
+      document.querySelectorAll('.materi-tab').forEach(el => {
+        el.classList.remove('tab-active');
+        el.classList.add('bg-white', 'text-slate-700');
+      });
+      const active = document.getElementById('mtab-' + key);
+      active.classList.add('tab-active');
+      active.classList.remove('bg-white', 'text-slate-700');
+
+      const d = MATERI_CONTENT[key];
+      const rowsHtml = d.rows.map(r => `
+        <tr class="border-b border-slate-100 last:border-0">
+          <td class="py-2.5 pr-4 font-semibold text-slate-700 text-xs sm:text-sm">${r[0]}</td>
+          <td class="py-2.5 formula-box font-bold text-indigo-700 text-xs sm:text-sm">${r[1]}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('materiContent').innerHTML = `
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 space-y-4">
+            <div>
+              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-2">${d.title}</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">${d.desc}</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white shadow-md">
+              <div class="text-[10px] font-bold uppercase tracking-widest text-indigo-200 mb-1">Rumus Inti</div>
+              <div class="formula-box font-bold text-xs sm:text-sm">${d.highlightFormula}</div>
+            </div>
+            <div class="rounded-2xl border border-slate-200 overflow-hidden">
+              <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 font-extrabold text-xs uppercase tracking-wider text-slate-600">
+                ${d.tableTitle}
+              </div>
+              <div class="px-4 py-1 overflow-x-auto">
+                <table class="w-full text-left">${rowsHtml}</table>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-4">
+            <div class="p-4 sm:p-5 rounded-2xl bg-indigo-50/80 border border-indigo-100">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 mb-1.5">
+                <i class="fa-solid fa-book-open mr-1"></i> Contoh Soal Terselesaikan
+              </div>
+              <p class="text-xs sm:text-sm font-bold text-slate-800 mb-2">${d.exampleQ}</p>
+              <p class="text-xs text-slate-700 bg-white p-3 rounded-xl border border-indigo-100 leading-relaxed">
+                <strong class="text-emerald-700">Penyelesaian:</strong> ${d.exampleA}
+              </p>
+            </div>
+            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200/80">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-700 mb-1">
+                <i class="fa-solid fa-bolt mr-1"></i> Tips Cepat Menghafal
+              </div>
+              <p class="text-xs text-amber-950 font-medium leading-relaxed">${d.tip}</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/70 flex items-center gap-4">
+              <div class="shrink-0 bg-white p-2 rounded-xl border border-emerald-100">${d.svg}</div>
+              <div>
+                <div class="text-xs font-extrabold text-emerald-800">${d.realTitle}</div>
+                <p class="text-[11px] text-slate-600 leading-relaxed mt-0.5">${d.realDesc}</p>
+              </div>
+            </div>
+            <button onclick="jumpToLab('${key}')" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-compass-drafting text-emerald-400"></i> Simulasikan ${d.title.split(' ')[0]} di Lab Kartesius
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function jumpToLab(type) {
+      setLabType(type);
+      document.getElementById('lab').scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => animateLab(), 450);
+    }
+
+    /* ============================================================
+       7. BAGIAN 04 — CARTESIAN CANVAS ENGINE (DPI RETINA + ANIMASI)
+       ============================================================ */
+    const LAB_SHAPES = {
+      triangle: [
+        { label: 'A', x: 1, y: 1 },
+        { label: 'B', x: 4, y: 1 },
+        { label: 'C', x: 2, y: 4 }
+      ],
+      rectangle: [
+        { label: 'A', x: 1, y: 1 },
+        { label: 'B', x: 4, y: 1 },
+        { label: 'C', x: 4, y: 3 },
+        { label: 'D', x: 1, y: 3 }
+      ],
+      trapezoid: [
+        { label: 'A', x: 1, y: 1 },
+        { label: 'B', x: 5, y: 1 },
+        { label: 'C', x: 4, y: 3 },
+        { label: 'D', x: 2, y: 3 }
+      ],
+      point: [
+        { label: 'A', x: 2, y: 3 }
+      ]
+    };
+
+    function drawCartesianPlane(ctx, w, h, range) {
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2;
+      const cy = h / 2;
+      const step = Math.min(w, h) / (range * 2 + 1.4);
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let i = -range; i <= range; i++) {
+        const x = cx + i * step;
+        const y = cy - i * step;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 10px Inter, sans-serif';
+      for (let i = -range; i <= range; i++) {
+        if (i === 0) continue;
+        if (range >= 10 && i % 2 !== 0) continue;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(i, cx + i * step, cy + 5);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(i, cx - 6, cy - i * step);
+      }
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 11px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText('X', w - 8, cy + 6);
+      ctx.textAlign = 'left';
+      ctx.fillText('Y', cx + 8, 6);
+
+      return {
+        cx, cy, step,
+        toX: x => cx + x * step,
+        toY: y => cy - y * step
+      };
+    }
+
+    function drawPolygonOnGrid(ctx, pts, g, fill, stroke, labels = null) {
+      if (pts.length > 1) {
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          if (i === 0) ctx.moveTo(g.toX(p.x), g.toY(p.y));
+          else ctx.lineTo(g.toX(p.x), g.toY(p.y));
+        });
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+      pts.forEach((p, i) => {
+        const px = g.toX(p.x);
+        const py = g.toY(p.y);
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fillStyle = stroke;
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        if (labels && labels[i]) {
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = stroke;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(`${labels[i]}(${cleanNum(p.x)},${cleanNum(p.y)})`, px + 7, py - 5);
+        }
+      });
+    }
+
+    // Hero Animated Cartesian Canvas
+    let heroDemoMode = 'translasi';
+    let heroAnimStart = performance.now();
+
+    function setHeroDemo(mode) {
+      heroDemoMode = mode;
+      heroAnimStart = performance.now();
+      const labels = {
+        translasi: 'Translasi T(+4, +3)',
+        refleksi: 'Refleksi Sumbu-Y',
+        rotasi: 'Rotasi +90° Pusat O(0,0)',
+        dilatasi: 'Dilatasi Faktor Skala k = 2'
+      };
+      document.getElementById('heroDemoBadge').textContent = labels[mode];
+      document.querySelectorAll('.hero-demo-btn').forEach(btn => {
+        const active = btn.textContent.toLowerCase() === mode;
+        btn.className = active
+          ? 'hero-demo-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white transition'
+          : 'hero-demo-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 transition';
+      });
+    }
+
+    function drawHeroFrame(now) {
+      const canvas = document.getElementById('heroCanvas');
+      if (canvas) {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const dpr = window.devicePixelRatio || 1;
+          if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+          }
+          const ctx = canvas.getContext('2d');
+          ctx.save();
+          ctx.scale(dpr, dpr);
+
+          const g = drawCartesianPlane(ctx, rect.width, rect.height, 6);
+          const elapsed = ((now - heroAnimStart) % 3400) / 3400;
+          let rawT;
+          if (elapsed < 0.45) rawT = elapsed / 0.45;
+          else if (elapsed < 0.72) rawT = 1;
+          else if (elapsed < 0.92) rawT = 1 - (elapsed - 0.72) / 0.20;
+          else rawT = 0;
+          const t = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+
+          let orig = [{ x: -3.5, y: -2 }, { x: -1, y: -2 }, { x: -2.2, y: 0.4 }];
+          let target;
+          if (heroDemoMode === 'translasi') {
+            target = orig.map(p => ({ x: p.x + 4, y: p.y + 3 }));
+          } else if (heroDemoMode === 'refleksi') {
+            target = orig.map(p => ({ x: -p.x, y: p.y }));
+            ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
+            ctx.beginPath(); ctx.moveTo(g.toX(0), 0); ctx.lineTo(g.toX(0), rect.height); ctx.stroke();
+            ctx.setLineDash([]);
+          } else if (heroDemoMode === 'rotasi') {
+            orig = [{ x: 1, y: 1 }, { x: 4, y: 1 }, { x: 2, y: 3.2 }];
+            const rad = (Math.PI / 2) * t;
+            target = orig.map(p => ({
+              x: p.x * Math.cos(rad) - p.y * Math.sin(rad),
+              y: p.x * Math.sin(rad) + p.y * Math.cos(rad)
+            }));
+          } else {
+            orig = [{ x: 1, y: 1 }, { x: 2.6, y: 1 }, { x: 1.6, y: 2.5 }];
+            target = orig.map(p => ({ x: p.x * 2, y: p.y * 2 }));
+          }
+
+          const currentImg = heroDemoMode === 'rotasi'
+            ? target
+            : orig.map((p, i) => ({
+                x: p.x + (target[i].x - p.x) * t,
+                y: p.y + (target[i].y - p.y) * t
+              }));
+
+          ctx.strokeStyle = 'rgba(249, 115, 22, 0.7)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          orig.forEach((p, i) => {
+            ctx.beginPath();
+            ctx.moveTo(g.toX(p.x), g.toY(p.y));
+            ctx.lineTo(g.toX(currentImg[i].x), g.toY(currentImg[i].y));
+            ctx.stroke();
+          });
+          ctx.setLineDash([]);
+
+          drawPolygonOnGrid(ctx, orig, g, 'rgba(37, 99, 235, 0.22)', '#2563eb');
+          drawPolygonOnGrid(ctx, currentImg, g, 'rgba(249, 115, 22, 0.26)', '#ea580c');
+          ctx.restore();
+        }
+      }
+      requestAnimationFrame(drawHeroFrame);
+    }
+
+    // Lab Transformation Calculation
+    function getLabTransformed(p) {
+      const l = state.lab;
+      if (l.type === 'translasi') return { x: cleanNum(p.x + l.tx), y: cleanNum(p.y + l.ty) };
+      if (l.type === 'refleksi') {
+        if (l.refAxis === 'x') return { x: cleanNum(p.x), y: cleanNum(-p.y) };
+        if (l.refAxis === 'y') return { x: cleanNum(-p.x), y: cleanNum(p.y) };
+        if (l.refAxis === 'yx') return { x: cleanNum(p.y), y: cleanNum(p.x) };
+        if (l.refAxis === 'y-x') return { x: cleanNum(-p.y), y: cleanNum(-p.x) };
+        if (l.refAxis === 'origin') return { x: cleanNum(-p.x), y: cleanNum(-p.y) };
+        if (l.refAxis === 'xh') return { x: cleanNum(2 * l.refLineVal - p.x), y: cleanNum(p.y) };
+        if (l.refAxis === 'yk') return { x: cleanNum(p.x), y: cleanNum(2 * l.refLineVal - p.y) };
+      }
+      if (l.type === 'rotasi') {
+        const dx = p.x - l.rotCx;
+        const dy = p.y - l.rotCy;
+        let rx, ry;
+        if (l.rotAngle === 90) { rx = -dy; ry = dx; }
+        else if (l.rotAngle === -90 || l.rotAngle === 270) { rx = dy; ry = -dx; }
+        else { rx = -dx; ry = -dy; }
+        return { x: cleanNum(rx + l.rotCx), y: cleanNum(ry + l.rotCy) };
+      }
+      if (l.type === 'dilatasi') {
+        return {
+          x: cleanNum(l.dilK * (p.x - l.dilCx) + l.dilCx),
+          y: cleanNum(l.dilK * (p.y - l.dilCy) + l.dilCy)
+        };
+      }
+      return { x: p.x, y: p.y };
+    }
+
+    function setLabType(type) {
+      state.lab.type = type;
+      state.lab.animT = 1;
+      document.querySelectorAll('.lab-type-btn').forEach(btn => {
+        btn.classList.remove('tab-active');
+        btn.classList.add('bg-slate-100', 'text-slate-700');
+      });
+      const active = document.getElementById('lbtn-' + type);
+      active.classList.add('tab-active');
+      active.classList.remove('bg-slate-100', 'text-slate-700');
+
+      renderLabControls();
+      renderLab();
+      clearLabPred();
+    }
+
+    function renderLabControls() {
+      const l = state.lab;
+      const box = document.getElementById('labParamsBox');
+      if (l.type === 'translasi') {
+        box.innerHTML = `
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span>Geser Horizontal (a)</span>
+              <span id="valTx" class="text-indigo-600 formula-box">${l.tx}</span>
+            </div>
+            <input type="range" min="-6" max="6" step="1" value="${l.tx}" oninput="updateLabParam('tx', +this.value, 'valTx')" class="w-full accent-indigo-600">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span>Geser Vertikal (b)</span>
+              <span id="valTy" class="text-indigo-600 formula-box">${l.ty}</span>
+            </div>
+            <input type="range" min="-6" max="6" step="1" value="${l.ty}" oninput="updateLabParam('ty', +this.value, 'valTy')" class="w-full accent-indigo-600">
+          </div>
+        `;
+      } else if (l.type === 'refleksi') {
+        const needVal = l.refAxis === 'xh' || l.refAxis === 'yk';
+        box.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Cermin Refleksi (7 Jenis)</label>
+            <select onchange="updateLabParam('refAxis', this.value, null, true)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold bg-slate-50 outline-none focus:border-indigo-500">
+              <option value="x" ${l.refAxis==='x'?'selected':''}>Sumbu-X (y = 0)</option>
+              <option value="y" ${l.refAxis==='y'?'selected':''}>Sumbu-Y (x = 0)</option>
+              <option value="origin" ${l.refAxis==='origin'?'selected':''}>Titik Asal O(0, 0)</option>
+              <option value="yx" ${l.refAxis==='yx'?'selected':''}>Garis y = x</option>
+              <option value="y-x" ${l.refAxis==='y-x'?'selected':''}>Garis y = -x</option>
+              <option value="xh" ${l.refAxis==='xh'?'selected':''}>Garis x = h</option>
+              <option value="yk" ${l.refAxis==='yk'?'selected':''}>Garis y = k</option>
+            </select>
+          </div>
+          ${needVal ? `
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span>Nilai Garis ${l.refAxis==='xh'?'x = h':'y = k'}</span>
+              <span id="valRefLine" class="text-purple-600 formula-box">${l.refLineVal}</span>
+            </div>
+            <input type="range" min="-4" max="4" step="1" value="${l.refLineVal}" oninput="updateLabParam('refLineVal', +this.value, 'valRefLine')" class="w-full accent-purple-600">
+          </div>` : ''}
+        `;
+      } else if (l.type === 'rotasi') {
+        box.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Sudut Rotasi</label>
+            <div class="grid grid-cols-4 gap-2">
+              ${[90, -90, 180, 270].map(ang => `
+                <button onclick="updateLabParam('rotAngle', ${ang}, null, true)" class="py-2 rounded-xl text-xs font-bold border ${l.rotAngle===ang?'bg-indigo-600 text-white border-indigo-600':'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50'}">
+                  ${ang>0?'+'+ang:ang}°
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Pusat X (a)</label>
+              <input type="number" min="-3" max="3" value="${l.rotCx}" onchange="updateLabParam('rotCx', +this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Pusat Y (b)</label>
+              <input type="number" min="-3" max="3" value="${l.rotCy}" onchange="updateLabParam('rotCy', +this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+            </div>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span>Faktor Skala (k)</span>
+              <span id="valDilK" class="text-emerald-600 formula-box">${l.dilK}</span>
+            </div>
+            <input type="range" min="-2" max="2.5" step="0.5" value="${l.dilK}" oninput="updateLabParam('dilK', +this.value===0?0.5:+this.value, 'valDilK')" class="w-full accent-emerald-600">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Pusat X (a)</label>
+              <input type="number" min="-3" max="3" value="${l.dilCx}" onchange="updateLabParam('dilCx', +this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Pusat Y (b)</label>
+              <input type="number" min="-3" max="3" value="${l.dilCy}" onchange="updateLabParam('dilCy', +this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function updateLabParam(key, val, labelId = null, rerenderControls = false) {
+      state.lab[key] = val;
+      if (labelId) {
+        const el = document.getElementById(labelId);
+        if (el) el.textContent = val;
+      }
+      if (rerenderControls) renderLabControls();
+      renderLab();
+      clearLabPred();
+    }
+
+    function changeLabShape() {
+      state.lab.shape = document.getElementById('labShapeSelect').value;
+      renderLab();
+      clearLabPred();
+    }
+
+    function resetLab() {
+      Object.assign(state.lab, { tx: 3, ty: 2, refAxis: 'x', refLineVal: 2, rotAngle: 90, rotCx: 0, rotCy: 0, dilK: 2, dilCx: 0, dilCy: 0, animT: 1 });
+      document.getElementById('labHideResultToggle').checked = false;
+      renderLabControls();
+      renderLab();
+      clearLabPred();
+    }
+
+    function animateLab() {
+      state.progress.materiLab = true;
+      updateProgressBar();
+      if (state.lab.animFrame) cancelAnimationFrame(state.lab.animFrame);
+      document.getElementById('labHideResultToggle').checked = false;
+      const start = performance.now();
+      const duration = 950;
+      function frame(now) {
+        const raw = Math.min((now - start) / duration, 1);
+        state.lab.animT = 1 - Math.pow(1 - raw, 3);
+        renderLab();
+        if (raw < 1) state.lab.animFrame = requestAnimationFrame(frame);
+      }
+      state.lab.animFrame = requestAnimationFrame(frame);
+    }
+
+    function renderLab() {
+      const canvas = document.getElementById('labCanvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const g = drawCartesianPlane(ctx, rect.width, rect.height, 10);
+      const orig = LAB_SHAPES[state.lab.shape];
+      const finalPts = orig.map(p => ({ ...getLabTransformed(p), label: p.label + "'" }));
+      const t = state.lab.animT;
+      const l = state.lab;
+
+      const animPts = orig.map((p, i) => {
+        if (l.type === 'rotasi') {
+          const dx = p.x - l.rotCx;
+          const dy = p.y - l.rotCy;
+          const rad = (l.rotAngle * Math.PI / 180) * t;
+          return {
+            x: cleanNum(dx * Math.cos(rad) - dy * Math.sin(rad) + l.rotCx),
+            y: cleanNum(dx * Math.sin(rad) + dy * Math.cos(rad) + l.rotCy),
+            label: finalPts[i].label
+          };
+        }
+        return {
+          x: p.x + (finalPts[i].x - p.x) * t,
+          y: p.y + (finalPts[i].y - p.y) * t,
+          label: finalPts[i].label
+        };
+      });
+
+      const showGuides = document.getElementById('labGuidesToggle').checked;
+      const hideRes = document.getElementById('labHideResultToggle').checked;
+
+      if (showGuides) {
+        if (l.type === 'refleksi') {
+          ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 3; ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          const ax = l.refAxis;
+          if (ax === 'x') { ctx.moveTo(0, g.toY(0)); ctx.lineTo(rect.width, g.toY(0)); }
+          else if (ax === 'y') { ctx.moveTo(g.toX(0), 0); ctx.lineTo(g.toX(0), rect.height); }
+          else if (ax === 'yx') { ctx.moveTo(g.toX(-10), g.toY(-10)); ctx.lineTo(g.toX(10), g.toY(10)); }
+          else if (ax === 'y-x') { ctx.moveTo(g.toX(-10), g.toY(10)); ctx.lineTo(g.toX(10), g.toY(-10)); }
+          else if (ax === 'xh') { ctx.moveTo(g.toX(l.refLineVal), 0); ctx.lineTo(g.toX(l.refLineVal), rect.height); }
+          else if (ax === 'yk') { ctx.moveTo(0, g.toY(l.refLineVal)); ctx.lineTo(rect.width, g.toY(l.refLineVal)); }
+          ctx.stroke(); ctx.setLineDash([]);
+          if (ax === 'origin') {
+            ctx.beginPath(); ctx.arc(g.toX(0), g.toY(0), 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#7c3aed'; ctx.fill();
+          }
+          if (!hideRes) {
+            ctx.strokeStyle = 'rgba(249, 115, 22, 0.65)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+            orig.forEach((p, i) => {
+              ctx.beginPath(); ctx.moveTo(g.toX(p.x), g.toY(p.y)); ctx.lineTo(g.toX(animPts[i].x), g.toY(animPts[i].y)); ctx.stroke();
+            });
+            ctx.setLineDash([]);
+          }
+        } else if (l.type === 'translasi') {
+          if (!hideRes) {
+            ctx.strokeStyle = 'rgba(249, 115, 22, 0.85)'; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]);
+            orig.forEach((p, i) => {
+              ctx.beginPath(); ctx.moveTo(g.toX(p.x), g.toY(p.y)); ctx.lineTo(g.toX(animPts[i].x), g.toY(animPts[i].y)); ctx.stroke();
+            });
+            ctx.setLineDash([]);
+          }
+        } else if (l.type === 'rotasi') {
+          const cx = l.rotCx, cy = l.rotCy;
+          if (!hideRes) {
+            const p0 = orig[0];
+            const dx0 = p0.x - cx;
+            const dy0 = p0.y - cy;
+            const rPx = Math.hypot(dx0, dy0) * g.step;
+            if (rPx > 4) {
+              const startAng = Math.atan2(-dy0, dx0);
+              const sweepRad = -(l.rotAngle * Math.PI / 180) * t;
+              const anticlockwise = l.rotAngle > 0;
+              ctx.beginPath();
+              ctx.arc(g.toX(cx), g.toY(cy), rPx, startAng, startAng + sweepRad, anticlockwise);
+              ctx.strokeStyle = 'rgba(249, 115, 22, 0.9)';
+              ctx.lineWidth = 2.2;
+              ctx.setLineDash([5, 4]);
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(g.toX(cx), g.toY(cy)); ctx.lineTo(g.toX(p0.x), g.toY(p0.y));
+              ctx.moveTo(g.toX(cx), g.toY(cy)); ctx.lineTo(g.toX(animPts[0].x), g.toY(animPts[0].y));
+              ctx.stroke();
+            }
+          }
+          ctx.beginPath(); ctx.arc(g.toX(cx), g.toY(cy), 6, 0, Math.PI * 2);
+          ctx.fillStyle = '#ea580c'; ctx.fill();
+          ctx.font = '700 11px Inter'; ctx.fillStyle = '#c2410c';
+          ctx.fillText(`Pusat(${cx},${cy})`, g.toX(cx) + 8, g.toY(cy) - 6);
+        } else if (l.type === 'dilatasi') {
+          const cx = l.dilCx, cy = l.dilCy;
+          if (!hideRes) {
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.7)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            orig.forEach((p, i) => {
+              ctx.beginPath();
+              ctx.moveTo(g.toX(cx), g.toY(cy)); ctx.lineTo(g.toX(p.x), g.toY(p.y));
+              ctx.moveTo(g.toX(cx), g.toY(cy)); ctx.lineTo(g.toX(animPts[i].x), g.toY(animPts[i].y));
+              ctx.stroke();
+            });
+            ctx.setLineDash([]);
+          }
+          ctx.beginPath(); ctx.arc(g.toX(cx), g.toY(cy), 6, 0, Math.PI * 2);
+          ctx.fillStyle = '#059669'; ctx.fill();
+          ctx.font = '700 11px Inter'; ctx.fillStyle = '#047857';
+          ctx.fillText(`Pusat(${cx},${cy})`, g.toX(cx) + 8, g.toY(cy) - 6);
+        }
+      }
+
+      drawPolygonOnGrid(ctx, orig, g, 'rgba(37, 99, 235, 0.22)', '#2563eb', orig.map(p => p.label));
+      if (!hideRes) {
+        drawPolygonOnGrid(ctx, animPts, g, 'rgba(249, 115, 22, 0.26)', '#ea580c', animPts.map(p => p.label));
+      }
+
+      document.getElementById('labPredictOrigin').textContent = `A(${orig[0].x}, ${orig[0].y})`;
+      document.getElementById('labCoordStrip').innerHTML = `
+        <div class="text-xs flex flex-wrap gap-2"><span class="font-extrabold text-blue-700">Asal:</span><span class="formula-box font-semibold">${orig.map(p => `${p.label}(${p.x},${p.y})`).join(' • ')}</span></div>
+        <div class="text-xs flex flex-wrap gap-2"><span class="font-extrabold text-orange-600">Bayangan:</span><span class="formula-box font-semibold">${hideRes ? '🔒 Disembunyikan (Mode Tebak Bayangan)' : finalPts.map(p => `${p.label}(${p.x},${p.y})`).join(' • ')}</span></div>
+      `;
+
+      let formula = '';
+      let steps = [];
+      if (l.type === 'translasi') {
+        formula = `(x + ${l.tx}, y + ${l.ty})`;
+        steps = orig.map((p, i) => `${p.label}(${p.x}, ${p.y}) → ${finalPts[i].label}(${p.x} + ${l.tx}, ${p.y} + ${l.ty}) = <strong>${finalPts[i].label}(${finalPts[i].x}, ${finalPts[i].y})</strong>`);
+      } else if (l.type === 'refleksi') {
+        const fMap = { x: '(x, -y)', y: '(-x, y)', yx: '(y, x)', 'y-x': '(-y, -x)', origin: '(-x, -y)', xh: `(2·${l.refLineVal} − x, y)`, yk: `(x, 2·${l.refLineVal} − y)` };
+        formula = fMap[l.refAxis];
+        steps = orig.map((p, i) => `${p.label}(${p.x}, ${p.y}) → <strong>${finalPts[i].label}(${finalPts[i].x}, ${finalPts[i].y})</strong>`);
+      } else if (l.type === 'rotasi') {
+        formula = `Rotasi ${l.rotAngle > 0 ? '+' + l.rotAngle : l.rotAngle}° Pusat (${l.rotCx},${l.rotCy})`;
+        steps = orig.map((p, i) => `${p.label}(${p.x}, ${p.y}) → dx=${p.x - l.rotCx}, dy=${p.y - l.rotCy} → <strong>${finalPts[i].label}(${finalPts[i].x}, ${finalPts[i].y})</strong>`);
+      } else {
+        formula = `k = ${l.dilK}, Pusat (${l.dilCx},${l.dilCy})`;
+        steps = orig.map((p, i) => `${p.label}(${p.x}, ${p.y}) → ${finalPts[i].label}(${l.dilK}·(${p.x}−${l.dilCx})+${l.dilCx}, ${l.dilK}·(${p.y}−${l.dilCy})+${l.dilCy}) = <strong>${finalPts[i].label}(${finalPts[i].x}, ${finalPts[i].y})</strong>`);
+      }
+      document.getElementById('labFormulaBadge').textContent = formula;
+      document.getElementById('labStepsBox').innerHTML = hideRes
+        ? `<p class="font-sans text-amber-700 font-semibold">Masukkan prediksi A'(x', y') di kotak Mode Tebak Bayangan atau tampilkan kembali bayangan untuk melihat langkah perhitungan otomatis.</p>`
+        : steps.map(s => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">${s}</div>`).join('');
+    }
+
+    function clearLabPred() {
+      document.getElementById('labPredFeedback').classList.add('hidden');
+      document.getElementById('predInputX').value = '';
+      document.getElementById('predInputY').value = '';
+    }
+
+    function checkLabPrediction() {
+      const px = parseFloat(document.getElementById('predInputX').value);
+      const py = parseFloat(document.getElementById('predInputY').value);
+      const fb = document.getElementById('labPredFeedback');
+      if (isNaN(px) || isNaN(py)) {
+        fb.className = 'mt-3 p-3 rounded-xl text-xs font-bold bg-amber-100 text-amber-800';
+        fb.textContent = "Masukkan dulu prediksi koordinat x' dan y' ya!";
+        return;
+      }
+      const origA = LAB_SHAPES[state.lab.shape][0];
+      const target = getLabTransformed(origA);
+      document.getElementById('labHideResultToggle').checked = false;
+      renderLab();
+
+      if (cleanNum(px) === target.x && cleanNum(py) === target.y) {
+        fb.className = 'mt-3 p-3 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800';
+        fb.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Tepat sekali! Bayangan dari A(${origA.x}, ${origA.y}) berada di A'(${target.x}, ${target.y}).`;
+        state.progress.materiLab = true;
+        updateProgressBar();
+      } else {
+        fb.className = 'mt-3 p-3 rounded-xl text-xs font-bold bg-rose-100 text-rose-800';
+        fb.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1"></i> Belum tepat. Tebakanmu (${cleanNum(px)}, ${cleanNum(py)}), sedangkan bayangan yang benar adalah A'(${target.x}, ${target.y}). Perhatikan Langkah Perhitungan Otomatis di samping!`;
+      }
+    }
+
+    /* ============================================================
+       8. BAGIAN 05 — LATIHAN MANDIRI TAK TERBATAS
+       ============================================================ */
+    function generateNewPracticeSet(notify = true) {
+      const randomSeed = `RAND-${Date.now()}-${Math.floor(Math.random() * 999999)}`;
+      state.practice.questions = generateQuestionSet('PRACTICE', randomSeed);
+      state.practice.submitted = false;
+      renderQuestionCards('practiceGrid', state.practice.questions, 'prac', false);
+      document.getElementById('practiceSubmitBtn').classList.remove('hidden');
+      document.getElementById('practiceResultBanner').classList.add('hidden');
+      if (notify) showToast('8 soal latihan baru telah diacak!', 'info');
+    }
+
+    function submitPractice() {
+      let correct = 0;
+      let unanswered = 0;
+      state.practice.questions.forEach((_, idx) => {
+        if (!document.querySelector(`input[name="prac-q-${idx}"]:checked`)) unanswered++;
+      });
+      if (unanswered > 0) {
+        showToast(`Masih ada ${unanswered} soal latihan yang belum dipilih.`, 'warning');
+        return;
+      }
+
+      state.practice.questions.forEach((q, idx) => {
+        const radios = document.querySelectorAll(`input[name="prac-q-${idx}"]`);
+        let chosen = -1;
+        radios.forEach(r => {
+          r.disabled = true;
+          if (r.checked) chosen = parseInt(r.value, 10);
+        });
+        const card = document.getElementById(`prac-card-${idx}`);
+        const expEl = document.getElementById(`prac-exp-${idx}`);
+        expEl.classList.remove('hidden');
+
+        if (chosen === q.correctIndex) {
+          correct++;
+          card.classList.add('border-emerald-300', 'bg-emerald-50/25');
+          expEl.className = 'mt-3.5 p-3.5 rounded-2xl text-xs leading-relaxed font-medium bg-emerald-50 text-emerald-900 border border-emerald-200';
+          expEl.innerHTML = `<strong class="text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>Benar!</strong> ${q.explanation}`;
+        } else {
+          card.classList.add('border-rose-300', 'bg-rose-50/25');
+          expEl.className = 'mt-3.5 p-3.5 rounded-2xl text-xs leading-relaxed font-medium bg-rose-50 text-rose-900 border border-rose-200';
+          expEl.innerHTML = `<strong class="text-rose-700"><i class="fa-solid fa-circle-xmark mr-1"></i>Belum tepat.</strong> Kunci: <strong>${OPTION_LETTERS[q.correctIndex]}. ${q.options[q.correctIndex]}</strong>. ${q.explanation}`;
+        }
+      });
+
+      const score = Math.round((correct / state.practice.questions.length) * 100);
+      state.practice.submitted = true;
+      state.practice.attempts += 1;
+      if (state.practice.bestScore === null || score > state.practice.bestScore) {
+        state.practice.bestScore = score;
+      }
+      state.progress.practice = true;
+
+      document.getElementById('latBestBadge').textContent = state.practice.bestScore;
+      document.getElementById('latAttemptsBadge').textContent = state.practice.attempts;
+      document.getElementById('practiceSubmitBtn').classList.add('hidden');
+
+      const banner = document.getElementById('practiceResultBanner');
+      banner.classList.remove('hidden');
+      banner.className = `mt-6 p-6 rounded-3xl border ${score >= 75 ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}`;
+      banner.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="font-extrabold text-base">Skor Latihan Sesi Ini: ${score}/100 (Benar ${correct}, Salah ${8 - correct})</p>
+            <p class="text-xs sm:text-sm mt-1">Skor terbaikmu: <strong>${state.practice.bestScore}</strong> (${state.practice.attempts}x percobaan). Klik tombol di samping untuk mengulang dengan 8 soal acak baru!</p>
+          </div>
+          <button onclick="generateNewPracticeSet()" class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">
+            <i class="fa-solid fa-shuffle mr-1"></i> Acak 8 Soal Baru
+          </button>
+        </div>
+      `;
+
+      updateProgressBar();
+      updateRaporUI();
+      syncStudentRecord();
+      showToast(`Latihan selesai! Skor kamu: ${score}.`, 'success');
+    }
+
+    /* ============================================================
+       9. BAGIAN 07 — HASIL BELAJAR, GRAFIK SVG & RAPOR DIGITAL
+       ============================================================ */
+    function renderRaporBarChart(pre, lat, post) {
+      const svg = document.getElementById('raporChartSvg');
+      if (!svg) return;
+      const baseY = 185;
+      const topY = 25;
+      const chartH = baseY - topY;
+      const yFromVal = v => baseY - (v / 100) * chartH;
+      const kkmY = yFromVal(75);
+
+      const bars = [
+        { label: 'Pre-Test', val: pre, x: 90, color1: '#7c3aed', color2: '#a78bfa' },
+        { label: 'Latihan Terbaik', val: lat, x: 205, color1: '#059669', color2: '#34d399' },
+        { label: 'Post-Test', val: post, x: 320, color1: '#2563eb', color2: '#60a5fa' }
+      ];
+
+      const gridLines = [0, 25, 50, 75, 100].map(v => {
+        const y = yFromVal(v);
+        return `
+          <line x1="48" y1="${y}" x2="435" y2="${y}" stroke="${v === 0 ? '#94a3b8' : '#e2e8f0'}" stroke-width="${v === 0 ? 1.5 : 1}" />
+          <text x="40" y="${y + 4}" text-anchor="end" font-size="10" font-weight="700" fill="#64748b">${v}</text>
+        `;
+      }).join('');
+
+      const barsMarkup = bars.map((b, i) => {
+        const hasVal = typeof b.val === 'number';
+        const val = hasVal ? b.val : 0;
+        const h = Math.max((val / 100) * chartH, hasVal ? 4 : 3);
+        const y = baseY - h;
+        return `
+          <defs>
+            <linearGradient id="barGrad${i}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${b.color2}" />
+              <stop offset="100%" stop-color="${b.color1}" />
+            </linearGradient>
+          </defs>
+          <rect x="${b.x}" y="${y}" width="64" height="${h}" rx="10" fill="${hasVal ? `url(#barGrad${i})` : '#e2e8f0'}" />
+          <text x="${b.x + 32}" y="${y - 7}" text-anchor="middle" font-size="12" font-weight="800" fill="${hasVal ? b.color1 : '#94a3b8'}">${hasVal ? b.val : '-'}</text>
+          <text x="${b.x + 32}" y="206" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${b.label}</text>
+        `;
+      }).join('');
+
+      svg.innerHTML = `
+        ${gridLines}
+        ${barsMarkup}
+        <line x1="48" y1="${kkmY}" x2="435" y2="${kkmY}" stroke="#e11d48" stroke-width="2" stroke-dasharray="6 4" />
+        <rect x="378" y="${kkmY - 18}" width="55" height="16" rx="4" fill="#ffe4e6" />
+        <text x="405" y="${kkmY - 6}" text-anchor="middle" font-size="10" font-weight="800" fill="#be123c">KKM 75</text>
+      `;
+    }
+
+    function updateRaporUI() {
+      document.getElementById('raporStudentName').textContent = state.student.saved ? state.student.name : 'Belum Mengisi Identitas';
+      document.getElementById('raporStudentMeta').textContent = state.student.saved
+        ? `Kelas: ${state.student.kelas} • Nomor Absen: ${state.student.absen}`
+        : 'Kelas: - • Nomor Absen: -';
+
+      const pre = state.preTest.score;
+      const lat = state.practice.bestScore;
+      const post = state.postTest.score;
+
+      document.getElementById('cardPreScore').textContent = pre !== null ? pre : '-';
+      document.getElementById('cardPreCode').textContent = `Kode: ${state.preTest.code || '-'}`;
+      document.getElementById('cardLatScore').textContent = lat !== null ? lat : '-';
+      document.getElementById('cardLatAttempts').textContent = `${state.practice.attempts} kali latihan`;
+      document.getElementById('cardPostScore').textContent = post !== null ? post : '-';
+      document.getElementById('cardPostCode').textContent = `Kode: ${state.postTest.code || '-'}`;
+
+      const gainEl = document.getElementById('cardGainScore');
+      if (pre !== null && post !== null) {
+        const gain = post - pre;
+        gainEl.textContent = gain >= 0 ? `+${gain}` : `${gain}`;
+        gainEl.className = `text-2xl sm:text-3xl font-extrabold mt-1 ${gain >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      } else {
+        gainEl.textContent = '-';
+        gainEl.className = 'text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1';
+      }
+
+      renderRaporBarChart(pre, lat, post);
+
+      const statusEl = document.getElementById('raporStatusBadge');
+      const motEl = document.getElementById('motivationText');
+      if (post === null) {
+        statusEl.className = 'px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-xs sm:text-sm font-extrabold text-center';
+        statusEl.textContent = 'Menunggu Post-Test';
+        motEl.textContent = 'Selesaikan Pre-Test, Latihan Mandiri, dan Post-Test untuk melihat status ketuntasan dan grafik peningkatan belajarmu!';
+      } else if (post >= 75) {
+        statusEl.className = 'px-4 py-2.5 rounded-2xl bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-extrabold text-center';
+        statusEl.textContent = '✅ Tuntas (KKM ≥ 75)';
+        motEl.textContent = post >= 90
+          ? 'Luar biasa! Kamu mencapai status Tuntas dengan hasil sangat memuaskan pada keempat materi Transformasi Geometri.'
+          : 'Selamat! Kamu mencapai status Tuntas (KKM ≥ 75). Pertahankan ketelitianmu dengan terus mencoba Latihan Mandiri.';
+      } else {
+        statusEl.className = 'px-4 py-2.5 rounded-2xl bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-extrabold text-center';
+        statusEl.textContent = '📘 Perlu Pendalaman (< 75)';
+        motEl.textContent = 'Kamu masih memerlukan pendalaman materi agar mencapai KKM 75. Pelajari kembali rumus di Bagian 03, coba animasi Lab Kartesius, dan ulangi Latihan Mandiri!';
+      }
+    }
+
+    function saveReflection() {
+      if (!state.student.saved) {
+        showToast('Simpan Identitas Peserta di Bagian 01 agar refleksimu tercatat.', 'warning');
+        return;
+      }
+      state.reflection.level = document.getElementById('refLevel').value;
+      state.reflection.mastered = document.getElementById('refMastered').value;
+      state.reflection.obstacle = document.getElementById('refObstacle').value.trim();
+      syncStudentRecord();
+      showToast('Refleksi diri berhasil disimpan ke Rapor & Rekap Guru!', 'success');
+    }
+
+    function printRapor() {
+      const printDateEl = document.getElementById('raporPrintDate');
+      if (printDateEl) {
+        printDateEl.textContent = new Date().toLocaleString('id-ID', {
+          day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+      }
+      document.body.classList.add('printing-rapor');
+      document.body.classList.remove('printing-teacher');
+      window.print();
+      setTimeout(() => document.body.classList.remove('printing-rapor'), 500);
+    }
+
+    /* ============================================================
+       10. DASHBOARD REKAP GURU (PIN DEFAULT: 1234)
+       ============================================================ */
+    const TEACHER_PIN = '1234';
+
+    function openTeacherModal() {
+      document.getElementById('teacherModal').classList.remove('hidden');
+      if (state.teacherUnlocked) {
+        document.getElementById('teacherPinView').classList.add('hidden');
+        document.getElementById('teacherDashboardView').classList.remove('hidden');
+        renderTeacherDashboardStatsAndTable();
+      } else {
+        document.getElementById('teacherPinView').classList.remove('hidden');
+        document.getElementById('teacherDashboardView').classList.add('hidden');
+        document.getElementById('teacherPinInput').value = '';
+        document.getElementById('teacherPinError').classList.add('hidden');
+        setTimeout(() => document.getElementById('teacherPinInput').focus(), 100);
+      }
+    }
+
+    function closeTeacherModal() {
+      document.getElementById('teacherModal').classList.add('hidden');
+    }
+
+    document.getElementById('teacherPinForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const pin = document.getElementById('teacherPinInput').value.trim();
+      if (pin === TEACHER_PIN) {
+        state.teacherUnlocked = true;
+        document.getElementById('teacherPinView').classList.add('hidden');
+        document.getElementById('teacherDashboardView').classList.remove('hidden');
+        renderTeacherDashboardStatsAndTable();
+        previewTeacherAnswerKey();
+        showToast('Berhasil masuk ke Dashboard Rekap Guru!', 'success');
+      } else {
+        document.getElementById('teacherPinError').classList.remove('hidden');
+      }
+    });
+
+    function switchTeacherTab(tab) {
+      const isRekap = tab === 'rekap';
+      document.getElementById('teacherTabRekap').classList.toggle('hidden', !isRekap);
+      document.getElementById('teacherTabKunci').classList.toggle('hidden', isRekap);
+      document.getElementById('ttab-rekap').className = isRekap
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white transition'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      document.getElementById('ttab-kunci').className = !isRekap
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white transition'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+    }
+
+    function renderTeacherDashboardStatsAndTable() {
+      const clsSelect = document.getElementById('filterClass');
+      if (clsSelect) {
+        const prevVal = clsSelect.value;
+        const classes = [...new Set(allParticipants.map(p => p.kelas).filter(Boolean))].sort();
+        clsSelect.innerHTML = `<option value="">Semua Kelas</option>` + classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        if (classes.includes(prevVal)) clsSelect.value = prevVal;
+      }
+      renderTeacherTable();
+    }
+
+    function getFilteredParticipants() {
+      const qName = (document.getElementById('filterSearchName')?.value || '').trim().toLowerCase();
+      const qClass = document.getElementById('filterClass')?.value || '';
+      const qCode = (document.getElementById('filterCode')?.value || '').trim().toUpperCase();
+
+      return allParticipants.filter(p => {
+        if (qName && !(p.name || '').toLowerCase().includes(qName)) return false;
+        if (qClass && p.kelas !== qClass) return false;
+        if (qCode) {
+          const preC = (p.preTestCode || '').toUpperCase();
+          const postC = (p.postTestCode || '').toUpperCase();
+          if (!preC.includes(qCode) && !postC.includes(qCode)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderTeacherTable() {
+      const list = getFilteredParticipants();
+      const total = list.length;
+      const preVals = list.map(p => p.preTestScore).filter(v => typeof v === 'number');
+      const postVals = list.map(p => p.postTestScore).filter(v => typeof v === 'number');
+      const gainVals = list
+        .filter(p => typeof p.preTestScore === 'number' && typeof p.postTestScore === 'number')
+        .map(p => p.postTestScore - p.preTestScore);
+      const passedCount = postVals.filter(v => v >= 75).length;
+      const avg = arr => arr.length ? (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1) : '-';
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statAvgPre').textContent = avg(preVals);
+      document.getElementById('statAvgPost').textContent = avg(postVals);
+      document.getElementById('statAvgGain').textContent = gainVals.length ? (Number(avg(gainVals)) >= 0 ? `+${avg(gainVals)}` : avg(gainVals)) : '-';
+      document.getElementById('statPassPct').textContent = postVals.length ? `${Math.round((passedCount / postVals.length) * 100)}%` : '0%';
+
+      const tbody = document.getElementById('teacherTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="p-8 text-center text-slate-400 font-semibold">Belum ada data peserta. Peserta yang mengisi identitas &amp; tes akan otomatis tercatat di sini, atau klik "Tambah Data Contoh" untuk melihat simulasi tabel.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((p, i) => {
+        const pre = typeof p.preTestScore === 'number' ? p.preTestScore : null;
+        const post = typeof p.postTestScore === 'number' ? p.postTestScore : null;
+        const lat = typeof p.practiceBestScore === 'number' ? `${p.practiceBestScore} (${p.practiceAttempts || 0}x)` : '-';
+        const gain = (pre !== null && post !== null) ? post - pre : null;
+        const gainStr = gain !== null ? (gain >= 0 ? `<span class="text-emerald-600 font-extrabold">+${gain}</span>` : `<span class="text-rose-600 font-extrabold">${gain}</span>`) : '-';
+
+        let statusBadge = `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-bold text-[11px]">Proses</span>`;
+        if (post !== null) {
+          statusBadge = post >= 75
+            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-extrabold text-[11px]">Tuntas</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold text-[11px]">Perlu Pendalaman</span>`;
+        }
+
+        const refParts = [];
+        if (p.refLevel) refParts.push(`<strong>${escapeHtml(p.refLevel)}</strong>`);
+        if (p.refMastered) refParts.push(`Kuasai: ${escapeHtml(p.refMastered)}`);
+        if (p.refObstacle) refParts.push(`Kendala: ${escapeHtml(p.refObstacle)}`);
+        const refDisplay = refParts.length ? refParts.join(' • ') : '-';
+
+        const safeName = (p.name || '').replace(/'/g, '').replace(/"/g, '');
+        return `
+          <tr class="hover:bg-slate-50/80 transition align-top">
+            <td class="p-3 font-bold text-slate-500">${i + 1}</td>
+            <td class="p-3 font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(p.name || '-')}</td>
+            <td class="p-3 font-bold text-indigo-700 whitespace-nowrap">${escapeHtml(p.kelas || '-')}</td>
+            <td class="p-3 font-semibold text-slate-600">${escapeHtml(p.absen || '-')}</td>
+            <td class="p-3 whitespace-nowrap">
+              <span class="font-extrabold text-slate-900">${pre !== null ? pre : '-'}</span>
+              ${p.preTestCode ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 formula-box font-bold">${escapeHtml(p.preTestCode)}</span>` : ''}
+            </td>
+            <td class="p-3 font-semibold text-emerald-700 whitespace-nowrap">${lat}</td>
+            <td class="p-3 whitespace-nowrap">
+              <span class="font-extrabold text-slate-900">${post !== null ? post : '-'}</span>
+              ${p.postTestCode ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 formula-box font-bold">${escapeHtml(p.postTestCode)}</span>` : ''}
+            </td>
+            <td class="p-3 whitespace-nowrap">${gainStr}</td>
+            <td class="p-3 whitespace-nowrap">${statusBadge}</td>
+            <td class="p-3 text-[11px] text-slate-600 max-w-[230px] leading-snug">${refDisplay}</td>
+            <td class="p-3 no-print text-center">
+              <button onclick="askDeleteParticipant('${p.id}', '${safeName}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition" title="Hapus Baris">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function addSampleTeacherData() {
+      const now = Date.now();
+      const samples = [
+        { id: 'sample_1_' + now, name: 'Ahmad Fauzan', kelas: 'IX-A', absen: '01', preTestCode: 'PRE-A', preTestScore: 50, preTestCorrect: 4, practiceBestScore: 88, practiceAttempts: 3, postTestCode: 'POST-A', postTestScore: 88, postTestCorrect: 7, refLevel: 'Paham', refMastered: 'Translasi & Refleksi', refObstacle: 'Rotasi pusat P(a,b)', updatedAt: now - 300000 },
+        { id: 'sample_2_' + now, name: 'Siti Nurhaliza', kelas: 'IX-A', absen: '08', preTestCode: 'PRE-A', preTestScore: 63, preTestCorrect: 5, practiceBestScore: 100, practiceAttempts: 2, postTestCode: 'POST-A', postTestScore: 100, postTestCorrect: 8, refLevel: 'Sangat Paham', refMastered: 'Semua Materi Transformasi', refObstacle: 'Sudah siap ujian', updatedAt: now - 200000 },
+        { id: 'sample_3_' + now, name: 'Rizky Pratama', kelas: 'IX-B', absen: '15', preTestCode: 'PRE-B', preTestScore: 38, preTestCorrect: 3, practiceBestScore: 75, practiceAttempts: 4, postTestCode: 'POST-B', postTestScore: 75, postTestCorrect: 6, refLevel: 'Cukup Paham', refMastered: 'Dilatasi (Perkalian/Skala)', refObstacle: 'Ketelitian tanda negatif rotasi', updatedAt: now - 100000 },
+        { id: 'sample_4_' + now, name: 'Nadia Putri', kelas: 'IX-B', absen: '21', preTestCode: 'PRE-B', preTestScore: 50, preTestCorrect: 4, practiceBestScore: 63, practiceAttempts: 2, postTestCode: 'POST-B', postTestScore: 63, postTestCorrect: 5, refLevel: 'Perlu Bimbingan', refMastered: 'Translasi (Pergeseran)', refObstacle: 'Refleksi garis x=h dan dilatasi', updatedAt: now - 50000 }
+      ];
+      allParticipants = [...samples, ...allParticipants];
+      saveParticipantsToStorage();
+      renderTeacherDashboardStatsAndTable();
+      showToast('4 data contoh siswa berhasil ditambahkan!', 'success');
+    }
+
+    function askDeleteParticipant(id, name) {
+      openConfirmModal(
+        'Hapus Data Peserta?',
+        `Data hasil belajar milik "${name}" akan dihapus permanen dari Rekap Guru. Lanjutkan?`,
+        () => {
+          allParticipants = allParticipants.filter(p => p.id !== id);
+          saveParticipantsToStorage();
+          renderTeacherDashboardStatsAndTable();
+          showToast('Data peserta berhasil dihapus.', 'success');
+        }
+      );
+    }
+
+    function askDeleteAllParticipants() {
+      if (!allParticipants.length) {
+        showToast('Tidak ada data peserta untuk dihapus.', 'info');
+        return;
+      }
+      openConfirmModal(
+        'Hapus Semua Data Peserta?',
+        `Sebanyak ${allParticipants.length} data peserta akan dihapus permanen dari penyimpanan lokal. Lanjutkan?`,
+        () => {
+          allParticipants = [];
+          saveParticipantsToStorage();
+          renderTeacherDashboardStatsAndTable();
+          showToast('Semua data peserta berhasil dihapus.', 'success');
+        }
+      );
+    }
+
+    function previewTeacherAnswerKey() {
+      const type = document.getElementById('keyTestType').value;
+      const code = document.getElementById('keyCodeInput').value.trim().toUpperCase();
+      if (!code) {
+        showToast('Masukkan kode soal terlebih dahulu.', 'warning');
+        return;
+      }
+      const qs = generateQuestionSet(type, code);
+      const wrap = document.getElementById('teacherKeyResults');
+      wrap.innerHTML = qs.map((q, idx) => `
+        <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-indigo-700">Soal #${idx + 1} (${q.topic})</span>
+            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-extrabold">Kunci: ${OPTION_LETTERS[q.correctIndex]}. ${q.options[q.correctIndex]}</span>
+          </div>
+          <p class="text-xs sm:text-sm font-bold text-slate-900">${q.question}</p>
+          <div class="grid grid-cols-2 gap-1.5 text-xs formula-box">
+            ${q.options.map((o, oi) => `
+              <div class="px-2.5 py-1.5 rounded-lg border ${oi === q.correctIndex ? 'bg-emerald-50 border-emerald-300 font-extrabold text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+                ${OPTION_LETTERS[oi]}. ${o}
+              </div>
+            `).join('')}
+          </div>
+          <p class="text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl leading-relaxed"><strong>Pembahasan:</strong> ${q.explanation}</p>
+        </div>
+      `).join('');
+    }
+
+    function exportTeacherCSV() {
+      const list = getFilteredParticipants();
+      if (!list.length) {
+        showToast('Belum ada data peserta untuk diekspor.', 'warning');
+        return;
+      }
+      const headers = ['No', 'Nama Siswa', 'Kelas', 'Absen', 'Kode Pre-Test', 'Nilai Pre-Test', 'Latihan Terbaik', 'Jml Latihan', 'Kode Post-Test', 'Nilai Post-Test', 'Gain', 'Status KKM 75', 'Tingkat Pemahaman', 'Materi Dikuasai', 'Catatan Kendala', 'Waktu Update'];
+      const rows = list.map((p, idx) => {
+        const pre = typeof p.preTestScore === 'number' ? p.preTestScore : '';
+        const post = typeof p.postTestScore === 'number' ? p.postTestScore : '';
+        const gain = (pre !== '' && post !== '') ? (post - pre) : '';
+        const status = post === '' ? 'Proses' : (post >= 75 ? 'Tuntas' : 'Perlu Pendalaman');
+        return [
+          idx + 1,
+          `"${(p.name || '').replace(/"/g, '""')}"`,
+          `"${(p.kelas || '').replace(/"/g, '""')}"`,
+          `"${(p.absen || '').replace(/"/g, '""')}"`,
+          p.preTestCode || '',
+          pre,
+          typeof p.practiceBestScore === 'number' ? p.practiceBestScore : '',
+          p.practiceAttempts || 0,
+          p.postTestCode || '',
+          post,
+          gain,
+          status,
+          `"${(p.refLevel || '').replace(/"/g, '""')}"`,
+          `"${(p.refMastered || '').replace(/"/g, '""')}"`,
+          `"${(p.refObstacle || '').replace(/"/g, '""')}"`,
+          `"${formatTimestamp(p.updatedAt)}"`
+        ].join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_GEOMOVE_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('File CSV (Excel) Rekap Guru berhasil diunduh!', 'success');
+    }
+
+    function printTeacherRecap() {
+      switchTeacherTab('rekap');
+      document.body.classList.add('printing-teacher');
+      document.body.classList.remove('printing-rapor');
+      window.print();
+      setTimeout(() => document.body.classList.remove('printing-teacher'), 500);
+    }
+
+    /* ============================================================
+       11. BOOTSTRAP ON WINDOW LOAD
+       ============================================================ */
+    window.addEventListener('load', () => {
+      loadParticipantsFromStorage();
+      restoreActiveSessionFromStorage();
+      unlockCodedTestsUI();
+      switchMateri('translasi', false);
+      setLabType('translasi');
+      generateNewPracticeSet(false);
+      renderLab();
+      updateProgressBar();
+      updateRaporUI();
+      renderTeacherDashboardStatsAndTable();
+      requestAnimationFrame(drawHeroFrame);
+    });
+
+    window.addEventListener('resize', () => {
+      renderLab();
+    });
+  </script>
+</body>
+</html>
