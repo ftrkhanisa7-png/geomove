@@ -85,6 +85,72 @@
       }
     }
   </style>
+  <!-- ===== TAMBAHAN PWA & GAYA MULTI-HALAMAN GEOMOVE ===== -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#4F46E5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GEOMOVE">
+  <link rel="apple-touch-icon" href="icon-geomove.png">
+  <style id="gm-multipage-styles">
+    /* Mode Multi-Halaman Tanpa Mengubah Kode Lama */
+    body.gm-app-ready[data-page="home"] main { display: none !important; }
+    body.gm-app-ready:not([data-page="home"]) #hero-section,
+    body.gm-app-ready:not([data-page="home"]) #gm-home-dashboard { display: none !important; }
+    body.gm-app-ready:not([data-page="home"]) main {
+      display: block !important;
+      padding-top: 1.5rem !important;
+      padding-bottom: 5.5rem !important;
+    }
+    body.gm-app-ready:not([data-page="home"]) main > section { display: none !important; }
+    body.gm-app-ready:not([data-page="home"]) main > section.gm-page-active {
+      display: block !important;
+      animation: gmFadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes gmFadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Kartu Menu Beranda */
+    .gm-menu-card {
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .gm-menu-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 34px -14px rgba(79, 70, 229, 0.22);
+    }
+    .gm-nav-active {
+      background: linear-gradient(135deg, #2563eb, #4f46e5) !important;
+      color: #ffffff !important;
+    }
+    /* Kartu Balik 3D (Flip Cards) */
+    .gm-flip-wrap { perspective: 1000px; min-height: 196px; }
+    .gm-flip-inner {
+      position: relative; width: 100%; height: 100%; min-height: 196px;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .gm-flip-wrap.is-flipped .gm-flip-inner { transform: rotateY(180deg); }
+    .gm-flip-face {
+      position: absolute; inset: 0;
+      -webkit-backface-visibility: hidden; backface-visibility: hidden;
+      border-radius: 1.5rem;
+    }
+    .gm-flip-back { transform: rotateY(180deg); }
+    /* Ruang aman untuk bilah navigasi bawah di HP */
+    @media (max-width: 1023px) {
+      body.gm-app-ready { padding-bottom: 4.5rem; }
+      #toastContainer { bottom: 5.25rem !important; }
+    }
+    /* Pastikan Mode Cetak Rapor & Rekap Guru Tetap Rapi */
+    @media print {
+      body.printing-rapor main { display: block !important; padding: 0 !important; }
+      body.printing-rapor #rapor { display: block !important; }
+      #gm-home-dashboard, #gm-page-topbar, #gm-page-bottomnav,
+      #gm-mobile-bottombar, #gm-formula-fab, #gm-formula-drawer,
+      #gm-confetti-canvas { display: none !important; }
+    }
+  </style>
 </head>
 <body class="antialiased selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden">
 
@@ -3099,6 +3165,928 @@
     window.addEventListener('resize', () => {
       renderLab();
     });
+  </script>
+  <!-- ===== TAMBAHAN ENGINE MULTI-HALAMAN, GAMIFIKASI & ARENA KILAT GEOMOVE ===== -->
+  <canvas id="gm-confetti-canvas" class="no-print fixed inset-0 pointer-events-none z-[120]" style="display:none;"></canvas>
+
+  <!-- Tombol Mengambang Rumus Cepat (Otomatis Hilang Saat Pre-Test & Post-Test) -->
+  <button id="gm-formula-fab" onclick="geomoveToggleDrawer(true)" class="no-print hidden fixed bottom-20 lg:bottom-6 left-4 sm:left-6 z-[65] px-4 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 hover:brightness-110 text-white text-xs sm:text-sm font-extrabold shadow-xl shadow-indigo-500/30 flex items-center gap-2 transition hover:-translate-y-0.5">
+    <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+    <span>Rumus Cepat</span>
+  </button>
+
+  <!-- Laci Contekan Rumus Ringkas -->
+  <div id="gm-formula-drawer" class="no-print hidden fixed inset-0 z-[95] bg-slate-900/50 backdrop-blur-sm flex justify-end">
+    <div class="w-full max-w-md bg-white h-full shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-base flex items-center gap-2"><i class="fa-solid fa-book-bookmark"></i> Saku Rumus Cepat</h3>
+          <p class="text-[11px] text-indigo-100">Ringkasan inti 4 Transformasi Geometri</p>
+        </div>
+        <button onclick="geomoveToggleDrawer(false)" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5 space-y-3.5 text-xs">
+        <div class="p-3.5 rounded-2xl bg-blue-50 border border-blue-200">
+          <p class="font-extrabold text-blue-800 mb-1">1. Translasi (Pergeseran) — Kata kunci: TAMBAH</p>
+          <p class="formula-box font-bold text-slate-800">A(x, y) → A'(x + a, y + b)</p>
+          <p class="text-slate-600 mt-1">Vektor: a = x' − x, b = y' − y</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-purple-50 border border-purple-200 space-y-1">
+          <p class="font-extrabold text-purple-800 mb-1">2. Refleksi (7 Jenis Pencerminan)</p>
+          <p class="formula-box font-semibold text-slate-800">Sumbu-X: (x, -y) • Sumbu-Y: (-x, y)</p>
+          <p class="formula-box font-semibold text-slate-800">Pusat O(0,0): (-x, -y)</p>
+          <p class="formula-box font-semibold text-slate-800">y = x: (y, x) • y = -x: (-y, -x)</p>
+          <p class="formula-box font-semibold text-slate-800">x = h: (2h − x, y) • y = k: (x, 2k − y)</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-orange-50 border border-orange-200 space-y-1">
+          <p class="font-extrabold text-orange-800 mb-1">3. Rotasi (Perputaran)</p>
+          <p class="formula-box font-semibold text-slate-800">+90° / -270° di O: (-y, x)</p>
+          <p class="formula-box font-semibold text-slate-800">-90° / +270° di O: (y, -x)</p>
+          <p class="formula-box font-semibold text-slate-800">±180° di O: (-x, -y)</p>
+          <p class="text-slate-600 mt-1">Pusat P(a,b): Kurangi pusat → Putar → Tambah pusat.</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1">
+          <p class="font-extrabold text-emerald-800 mb-1">4. Dilatasi (Skala k) — Kata kunci: KALI</p>
+          <p class="formula-box font-semibold text-slate-800">Pusat O(0,0): (k·x, k·y)</p>
+          <p class="formula-box font-semibold text-slate-800">Pusat P(a,b): (k(x − a) + a, k(y − b) + b)</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bilah Navigasi Bawah Khusus HP (Mirip Aplikasi Asli) -->
+  <nav id="gm-mobile-bottombar" class="no-print lg:hidden fixed bottom-0 inset-x-0 z-[60] bg-white/95 backdrop-blur-md border-t border-indigo-100 shadow-[0_-6px_24px_rgba(15,23,42,0.08)]">
+    <div class="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">
+      <button onclick="geomoveGo('home')" data-gm-mob="home" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-slate-500">
+        <i class="fa-solid fa-house text-base"></i><span>Beranda</span>
+      </button>
+      <button onclick="geomoveGo('materi')" data-gm-mob="materi" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-slate-500">
+        <i class="fa-solid fa-book-open text-base"></i><span>Materi</span>
+      </button>
+      <button onclick="geomoveGo('lab')" data-gm-mob="lab" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-slate-500">
+        <i class="fa-solid fa-compass-drafting text-base"></i><span>Lab</span>
+      </button>
+      <button onclick="geomoveGo('arena')" data-gm-mob="arena" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-slate-500">
+        <i class="fa-solid fa-bolt text-base"></i><span>Arena</span>
+      </button>
+      <button onclick="geomoveGo('rapor')" data-gm-mob="rapor" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-slate-500">
+        <i class="fa-solid fa-award text-base"></i><span>Rapor</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    (function () {
+      /* 1. Registrasi Service Worker PWA (aman jika dibuka via HTTPS/GitHub Pages) */
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      /* 2. Konfigurasi Daftar Halaman */
+      const PAGES = [
+        { id: 'identitas', num: '01', title: 'Identitas Peserta', short: 'Identitas', sub: 'Isi nama, kelas & nomor absen', icon: 'fa-id-card', grad: 'from-blue-600 to-indigo-600', soft: 'bg-blue-50 text-blue-700 border-blue-200' },
+        { id: 'pretest', num: '02', title: 'Pre-Test Berkode', short: 'Pre-Test', sub: 'Uji kemampuan awal 8 soal', icon: 'fa-key', grad: 'from-purple-600 to-indigo-600', soft: 'bg-purple-50 text-purple-700 border-purple-200' },
+        { id: 'materi', num: '03', title: 'Modul Materi Lengkap', short: 'Materi', sub: 'Rumus, contoh & dunia nyata', icon: 'fa-book-open', grad: 'from-sky-500 to-blue-600', soft: 'bg-sky-50 text-sky-700 border-sky-200' },
+        { id: 'lab', num: '04', title: 'Lab Kartesius Interaktif', short: 'Lab Kartesius', sub: 'Animasi & mode tebak bayangan', icon: 'fa-compass-drafting', grad: 'from-emerald-500 to-teal-600', soft: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        { id: 'latihan', num: '05', title: 'Latihan Mandiri', short: 'Latihan', sub: '8 soal acak tanpa batas', icon: 'fa-dumbbell', grad: 'from-teal-500 to-emerald-600', soft: 'bg-teal-50 text-teal-700 border-teal-200' },
+        { id: 'posttest', num: '06', title: 'Post-Test Berkode', short: 'Post-Test', sub: 'Evaluasi akhir penentu KKM', icon: 'fa-flag-checkered', grad: 'from-indigo-600 to-blue-600', soft: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+        { id: 'rapor', num: '07', title: 'Hasil & Rapor Digital', short: 'Rapor', sub: 'Grafik nilai, refleksi & cetak PDF', icon: 'fa-award', grad: 'from-orange-500 to-amber-500', soft: 'bg-orange-50 text-orange-700 border-orange-200' },
+        { id: 'arena', num: '★', title: 'Arena Kilat & Kartu Rumus', short: 'Arena Kilat', sub: 'Kartu balik 3D & kuis 60 detik', icon: 'fa-bolt', grad: 'from-fuchsia-600 to-pink-600', soft: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200' }
+      ];
+      const VALID_PAGES = new Set(['home', ...PAGES.map(p => p.id)]);
+      let currentPage = 'home';
+
+      /* 3. Data 12 Kartu Balik 3D (Flashcards) */
+      const FLASHCARDS = [
+        { id: 'c1', topic: 'Translasi', front: 'Bayangan titik A(x, y) oleh Translasi T(a, b)', back: "A'(x + a, y + b)", tip: 'Ingat kata TAMBAH: x tambah a, y tambah b.', ex: 'A(2, -3) digeser T(4, 5) → A\'(6, 2)' },
+        { id: 'c2', topic: 'Translasi', front: 'Mencari Vektor Translasi T(a, b) jika tahu A dan A\'', back: "a = x' − x   dan   b = y' − y", tip: 'Selalu "Bayangan dikurangi Asal".', ex: 'A(1, 2) → A\'(5, -1), maka T(4, -3)' },
+        { id: 'c3', topic: 'Refleksi', front: 'Refleksi titik A(x, y) terhadap Sumbu-X', back: "A'(x, -y)", tip: 'Cermin Sumbu-X: nilai X TETAP, Y ganti tanda.', ex: 'A(3, 5) → A\'(3, -5)' },
+        { id: 'c4', topic: 'Refleksi', front: 'Refleksi titik A(x, y) terhadap Sumbu-Y', back: "A'(-x, y)", tip: 'Cermin Sumbu-Y: nilai Y TETAP, X ganti tanda.', ex: 'A(3, 5) → A\'(-3, 5)' },
+        { id: 'c5', topic: 'Refleksi', front: 'Refleksi titik A(x, y) terhadap Titik Asal O(0, 0)', back: "A'(-x, -y)", tip: 'Kedua angka langsung dibalik tandanya.', ex: 'A(-2, 4) → A\'(2, -4)' },
+        { id: 'c6', topic: 'Refleksi', front: 'Refleksi titik A(x, y) terhadap Garis y = x', back: "A'(y, x)", tip: 'Cukup TUKAR posisi x dan y.', ex: 'A(2, 7) → A\'(7, 2)' },
+        { id: 'c7', topic: 'Refleksi', front: 'Refleksi titik A(x, y) terhadap Garis y = -x', back: "A'(-y, -x)", tip: 'TUKAR posisi x dan y, lalu BALIK tanda keduanya.', ex: 'A(2, -5) → A\'(5, -2)' },
+        { id: 'c8', topic: 'Refleksi', front: 'Refleksi terhadap Garis x = h dan Garis y = k', back: "x=h: (2h−x, y)  |  y=k: (x, 2k−y)", tip: '2 kali garis cermin, dikurangi koordinat asal.', ex: 'A(1, 4) cermin x=3 → (2·3−1, 4) = (5, 4)' },
+        { id: 'c9', topic: 'Rotasi', front: 'Rotasi +90° (Berlawanan Jarum Jam) Pusat O(0, 0)', back: "A'(-y, x)", tip: 'Tukar tempat, angka depan dikali minus.', ex: 'A(3, 2) → A\'(-2, 3)' },
+        { id: 'c10', topic: 'Rotasi', front: 'Rotasi -90° (Searah Jarum Jam) / +270° Pusat O(0, 0)', back: "A'(y, -x)", tip: 'Tukar tempat, angka belakang dikali minus.', ex: 'A(3, 2) → A\'(2, -3)' },
+        { id: 'c11', topic: 'Rotasi', front: 'Rotasi ±180° Pusat O(0, 0) & Pusat P(a, b)', back: "Di O: (-x, -y) | Di P: (2a−x, 2b−y)", tip: 'Di P(a,b): Kurangi pusat → Putar → Tambah pusat.', ex: 'A(4, -1) putar 180° di O → A\'(-4, 1)' },
+        { id: 'c12', topic: 'Dilatasi', front: 'Dilatasi Faktor Skala k di O(0,0) & Pusat P(a, b)', back: "O: (kx, ky) | P: (k(x−a)+a, k(y−b)+b)", tip: 'Ingat kata KALI: semua jarak dikali skala k.', ex: 'A(2, -3), k=2 di O → A\'(4, -6)' }
+      ];
+      const MASTERED_KEY = 'geomove_flashcards_mastered_v1';
+      const SPEED_BEST_KEY = 'geomove_speed_best_v1';
+      let masteredCards = new Set(JSON.parse(localStorage.getItem(MASTERED_KEY) || '[]'));
+      let speedBest = parseInt(localStorage.getItem(SPEED_BEST_KEY) || '0', 10) || 0;
+      let cardFilter = 'Semua';
+      let soundOn = true;
+
+      /* 4. Efek Suara Ringan (Web Audio API — Tanpa File Eksternal) */
+      function playTone(type) {
+        if (!soundOn) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          const now = ctx.currentTime;
+          if (type === 'good') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.start(now); osc.stop(now + 0.18);
+          } else if (type === 'bad') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(160, now + 0.15);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.start(now); osc.stop(now + 0.18);
+          } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(660, now);
+            osc.frequency.setValueAtTime(880, now + 0.1);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.start(now); osc.stop(now + 0.3);
+          }
+        } catch (e) {}
+      }
+
+      /* 5. Efek Selebrasi Konfeti Ringan */
+      function launchConfetti() {
+        const canvas = document.getElementById('gm-confetti-canvas');
+        if (!canvas) return;
+        canvas.style.display = 'block';
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const ctx = canvas.getContext('2d');
+        const colors = ['#2563eb', '#7c3aed', '#10b981', '#f97316', '#f59e0b', '#ec4899'];
+        const pieces = Array.from({ length: 75 }, () => ({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 140,
+          w: 6 + Math.random() * 6,
+          h: 8 + Math.random() * 6,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2.5 + Math.random() * 4.5,
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.2,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        }));
+        let frames = 0;
+        function tick() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          pieces.forEach(p => {
+            p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          frames++;
+          if (frames < 130) requestAnimationFrame(tick);
+          else { ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.style.display = 'none'; }
+        }
+        playTone('win');
+        requestAnimationFrame(tick);
+      }
+
+      /* 6. Suntik Elemen Beranda, Topbar Halaman, Bottom Nav, Arena Kilat & Footer 3 Baris */
+      function injectMultiPageUI() {
+        const hero = document.getElementById('hero-section');
+        const main = document.querySelector('main');
+        if (!hero || !main) return;
+
+        /* Tambah tombol Beranda & Arena Kilat di Navbar Desktop dan Mobile */
+        const deskNav = document.querySelector('header nav');
+        if (deskNav && !deskNav.querySelector('[href="#home"]')) {
+          deskNav.insertAdjacentHTML('afterbegin', '<a href="#home" class="px-2.5 py-2 rounded-xl hover:bg-indigo-50 hover:text-indigo-700 transition">Beranda</a>');
+          deskNav.insertAdjacentHTML('beforeend', '<a href="#arena" class="px-2.5 py-2 rounded-xl text-fuchsia-700 bg-fuchsia-50 hover:bg-fuchsia-100 transition"><i class="fa-solid fa-bolt mr-1"></i>Arena Kilat</a>');
+        }
+        const mobGrid = document.querySelector('#mobileNav .grid');
+        if (mobGrid && !mobGrid.querySelector('[href="#home"]')) {
+          mobGrid.insertAdjacentHTML('afterbegin', '<a href="#home" onclick="toggleMobileNav()" class="px-3 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold">🏠 Beranda</a>');
+          mobGrid.insertAdjacentHTML('beforeend', '<a href="#arena" onclick="toggleMobileNav()" class="px-3 py-2.5 rounded-xl bg-fuchsia-50 text-fuchsia-700 font-extrabold">⚡ Arena Kilat</a>');
+        }
+
+        /* Rapikan Footer Menjadi 3 Baris (Kampus → Prodi → Karya) */
+        document.querySelectorAll('footer p, #rapor-print-area .print\\:block p, #teacherTabRekap .print\\:block p').forEach(p => {
+          if (p.textContent.includes('Wahab Chasbullah')) {
+            p.textContent = p.textContent.replace('Wahab Chasbullah', 'Wahab Hasbullah');
+            if (!p.nextElementSibling || !p.nextElementSibling.textContent.includes('Pendidikan Matematika')) {
+              const prodi = document.createElement('p');
+              prodi.className = p.closest('footer')
+                ? 'text-xs sm:text-sm font-bold text-indigo-200 tracking-wide'
+                : 'text-[11px] font-bold text-slate-800';
+              prodi.textContent = 'Program Studi Pendidikan Matematika';
+              p.insertAdjacentElement('afterend', prodi);
+            }
+          }
+        });
+
+        /* Dashboard Menu Petualangan di Beranda */
+        const homeDash = document.createElement('section');
+        homeDash.id = 'gm-home-dashboard';
+        homeDash.className = 'no-print max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8';
+        homeDash.innerHTML = `
+          <!-- Kartu Sapaan Personal & Lencana Prestasi -->
+          <div class="bg-gradient-to-br from-indigo-950 via-blue-950 to-purple-950 rounded-3xl p-6 sm:p-7 text-white shadow-xl border border-indigo-800/60">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <div class="space-y-2">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-amber-300 text-xs font-extrabold">
+                  <i class="fa-solid fa-rocket"></i> <span id="gm-level-label">Level 1 • Penjelajah Pemula</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="gm-greeting-title">Halo, Penjelajah Geometri! 👋</h2>
+                <p class="text-xs sm:text-sm text-indigo-200 max-w-2xl" id="gm-greeting-sub">Pilih salah satu menu di bawah ini untuk belajar satu per satu dengan fokus, seru, dan tidak menumpuk di satu layar.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 shrink-0">
+                <div class="bg-white/10 backdrop-blur px-4 py-3 rounded-2xl border border-white/15 text-center min-w-[96px]">
+                  <p class="text-[10px] uppercase font-bold text-indigo-200">Total XP</p>
+                  <p id="gm-xp-val" class="text-xl font-black text-amber-300">0 XP</p>
+                </div>
+                <button id="gm-continue-btn" onclick="geomoveContinue()" class="px-5 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 font-black text-xs sm:text-sm shadow-lg transition flex items-center gap-2">
+                  <i class="fa-solid fa-play"></i> <span id="gm-continue-label">Mulai Langkah 01</span>
+                </button>
+              </div>
+            </div>
+            <div class="mt-5 pt-4 border-t border-white/10">
+              <div class="flex items-center justify-between text-xs font-bold text-indigo-200 mb-2">
+                <span>Lencana Prestasi Kamu:</span>
+                <span id="gm-badge-count">0 / 6 Terbuka</span>
+              </div>
+              <div id="gm-badges-row" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <!-- Grid 8 Kartu Menu Halaman -->
+          <div>
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
+              <div>
+                <p class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Menu Pembelajaran Interaktif</p>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900">Pilih Halaman yang Ingin Kamu Buka</h2>
+              </div>
+              <p class="text-xs font-semibold text-slate-500">Klik kartu untuk membuka halaman khusus secara terpisah</p>
+            </div>
+            <div id="gm-menu-grid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+          </div>
+        `;
+        hero.insertAdjacentElement('afterend', homeDash);
+
+        /* Top Bar & Bottom Bar di dalam <main> untuk Navigasi Antar-Halaman */
+        const topBar = document.createElement('div');
+        topBar.id = 'gm-page-topbar';
+        topBar.className = 'no-print mb-6 bg-white rounded-2xl p-3 sm:p-4 border border-indigo-100 shadow-sm flex flex-wrap items-center justify-between gap-3';
+        topBar.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <button onclick="geomoveGo('home')" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-arrow-left"></i> Beranda
+            </button>
+            <div class="text-xs sm:text-sm font-bold text-slate-500 flex items-center gap-1.5">
+              <span class="hidden sm:inline">Menu Utama /</span>
+              <span id="gm-crumb-current" class="text-slate-900 font-extrabold">Identitas Peserta</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="gm-step-pill" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-extrabold">Halaman 1 / 8</span>
+            <select id="gm-quick-jump" onchange="geomoveGo(this.value)" class="text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 outline-none focus:border-indigo-500">
+              <option value="home">🏠 Menu Beranda</option>
+              ${PAGES.map(p => `<option value="${p.id}">${p.num}. ${p.short}</option>`).join('')}
+            </select>
+          </div>
+        `;
+        main.insertAdjacentElement('afterbegin', topBar);
+
+        /* Halaman Bonus #arena (Kartu Rumus 3D + Kuis Kilat 60 Detik) */
+        const arenaSec = document.createElement('section');
+        arenaSec.id = 'arena';
+        arenaSec.className = 'scroll-mt-24';
+        arenaSec.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3.5">
+              <span class="w-11 h-11 rounded-2xl bg-gradient-to-br from-fuchsia-600 to-pink-600 text-white font-extrabold text-base flex items-center justify-center shadow-md shrink-0">
+                <i class="fa-solid fa-bolt"></i>
+              </span>
+              <div>
+                <p class="text-xs font-extrabold uppercase tracking-wider text-fuchsia-600">Zona Belajar Seru &amp; Interaktif</p>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Arena Kilat &amp; Kartu Rumus 3D</h2>
+              </div>
+            </div>
+            <button id="gm-sound-btn" onclick="geomoveToggleSound()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 self-start sm:self-auto">
+              <i class="fa-solid fa-volume-high text-indigo-600"></i> Suara: Aktif
+            </button>
+          </div>
+
+          <!-- Switcher Tab Arena -->
+          <div class="grid grid-cols-2 gap-3 mb-6 max-w-lg">
+            <button id="gm-atab-cards" onclick="geomoveArenaTab('cards')" class="py-3 px-4 rounded-2xl font-extrabold text-xs sm:text-sm bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-clone"></i> Kartu Rumus 3D
+            </button>
+            <button id="gm-atab-speed" onclick="geomoveArenaTab('speed')" class="py-3 px-4 rounded-2xl font-extrabold text-xs sm:text-sm bg-white border border-slate-200 text-slate-700 hover:bg-fuchsia-50 transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-stopwatch text-fuchsia-600"></i> Kuis Kilat 60 Detik
+            </button>
+          </div>
+
+          <!-- Panel 1: 12 Kartu Balik 3D -->
+          <div id="gm-arena-cards" class="space-y-5">
+            <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap gap-1.5" id="gm-card-filters">
+                ${['Semua', 'Translasi', 'Refleksi', 'Rotasi', 'Dilatasi'].map(t => `
+                  <button onclick="geomoveFilterCards('${t}')" data-cf="${t}" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${t === 'Semua' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-indigo-50'}">${t}</button>
+                `).join('')}
+              </div>
+              <div class="text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-full">
+                <i class="fa-solid fa-circle-check mr-1"></i> Hafalan Kamu: <span id="gm-cards-mastered-count">0</span> / 12 Kartu
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 font-semibold"><i class="fa-solid fa-hand-pointer text-indigo-500 mr-1"></i> Ketuk kartu mana saja untuk membaliknya dan melihat rumus, trik hafalan, serta contoh cepat!</p>
+            <div id="gm-flashcards-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+
+          <!-- Panel 2: Kuis Kilat 60 Detik -->
+          <div id="gm-arena-speed" class="hidden bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+            <div id="gm-speed-intro" class="text-center max-w-lg mx-auto py-4 space-y-4">
+              <div class="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-fuchsia-500 to-orange-500 text-white flex items-center justify-center text-2xl shadow-lg">
+                <i class="fa-solid fa-bolt"></i>
+              </div>
+              <h3 class="text-2xl font-black text-slate-900">Tantangan Kilat 60 Detik</h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Jawab sebanyak mungkin soal cepat Translasi, Refleksi, Rotasi, dan Dilatasi dalam 60 detik! Jawaban beruntun menghasilkan <strong>Bonus Combo Streak</strong>.</p>
+              <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold">
+                <i class="fa-solid fa-trophy text-amber-500"></i> Rekor Tertinggi Kamu: <span id="gm-speed-best-val">${speedBest}</span> Poin
+              </div>
+              <div>
+                <button onclick="geomoveStartSpeed()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-purple-600 to-indigo-600 hover:brightness-110 text-white font-black text-sm shadow-lg transition">
+                  <i class="fa-solid fa-play mr-1.5"></i> Mulai Tantangan Sekarang!
+                </button>
+              </div>
+            </div>
+
+            <div id="gm-speed-play" class="hidden max-w-2xl mx-auto space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                  <span class="px-3.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold">Skor: <span id="gm-sp-score">0</span></span>
+                  <span id="gm-sp-streak" class="px-3 py-1.5 rounded-xl bg-orange-50 text-orange-600 text-xs font-extrabold">🔥 Streak: 0</span>
+                </div>
+                <div class="px-4 py-1.5 rounded-xl bg-slate-900 text-white text-sm font-black formula-box">
+                  ⏱ <span id="gm-sp-timer">60</span>d
+                </div>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div id="gm-sp-bar" class="h-full bg-gradient-to-r from-emerald-500 via-indigo-500 to-fuchsia-500 transition-all duration-300" style="width:100%"></div>
+              </div>
+              <div class="p-6 rounded-3xl bg-slate-50 border border-slate-200 text-center space-y-2">
+                <span id="gm-sp-topic" class="inline-block px-3 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-extrabold">Translasi</span>
+                <p id="gm-sp-question" class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug"></p>
+              </div>
+              <div id="gm-sp-options" class="grid grid-cols-2 gap-3"></div>
+              <div id="gm-sp-feedback" class="text-center text-xs font-extrabold min-h-[20px]"></div>
+            </div>
+
+            <div id="gm-speed-over" class="hidden text-center max-w-lg mx-auto py-4 space-y-4">
+              <div class="text-4xl">🏆</div>
+              <h3 class="text-2xl font-black text-slate-900">Waktu Habis!</h3>
+              <p id="gm-sp-summary" class="text-sm font-semibold text-slate-600"></p>
+              <div class="flex justify-center gap-3 pt-2">
+                <button onclick="geomoveStartSpeed()" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white font-extrabold text-sm shadow-md">Main Lagi</button>
+                <button onclick="geomoveGo('home')" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">Kembali ke Beranda</button>
+              </div>
+            </div>
+          </div>
+        `;
+        main.appendChild(arenaSec);
+
+        /* Navigasi Bawah Halaman (Sebelumnya / Beranda / Selanjutnya) */
+        const bottomNav = document.createElement('div');
+        bottomNav.id = 'gm-page-bottomnav';
+        bottomNav.className = 'no-print mt-10 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3';
+        bottomNav.innerHTML = `
+          <button id="gm-prev-btn" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition flex items-center gap-2">
+            <i class="fa-solid fa-arrow-left"></i> <span id="gm-prev-label">Sebelumnya</span>
+          </button>
+          <button onclick="geomoveGo('home')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 text-xs sm:text-sm font-extrabold transition">
+            <i class="fa-solid fa-grid-2 mr-1"></i> Menu Utama
+          </button>
+          <button id="gm-next-btn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:brightness-110 text-white text-xs sm:text-sm font-extrabold shadow-md transition flex items-center gap-2">
+            <span id="gm-next-label">Selanjutnya</span> <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        `;
+        main.appendChild(bottomNav);
+      }
+
+      /* 7. Render Kartu Menu Beranda + Lencana + XP */
+      function refreshDashboard() {
+        const st = typeof state !== 'undefined' ? state : null;
+        if (!st) return;
+
+        /* Sapaan & XP */
+        const xp = (st.progress.identity ? 100 : 0)
+          + (st.progress.preTest ? 150 : 0)
+          + (st.progress.materiLab ? 150 : 0)
+          + (st.progress.practice ? 200 : 0)
+          + (st.progress.postTest ? 250 : 0)
+          + (masteredCards.size * 15)
+          + (st.postTest.score >= 75 ? 150 : 0);
+
+        const level = xp >= 850 ? 'Level 4 • Master Transformasi'
+          : xp >= 500 ? 'Level 3 • Arsitek Kartesius'
+          : xp >= 200 ? 'Level 2 • Penjelajah Aktif'
+          : 'Level 1 • Penjelajah Pemula';
+
+        const greetEl = document.getElementById('gm-greeting-title');
+        const subEl = document.getElementById('gm-greeting-sub');
+        const lvlEl = document.getElementById('gm-level-label');
+        const xpEl = document.getElementById('gm-xp-val');
+        if (greetEl) greetEl.textContent = st.student.saved ? `Halo, ${st.student.name}! 👋` : 'Halo, Penjelajah Geometri! 👋';
+        if (subEl) subEl.textContent = st.student.saved
+          ? `Kelas ${st.student.kelas} (Absen ${st.student.absen}) — Lanjutkan petualangan Transformasi Geometri halaman demi halaman!`
+          : 'Mulai dengan mengisi Identitas Peserta, lalu jelajahi setiap materi, Lab Kartesius, hingga Rapor Digital secara terpisah.';
+        if (lvlEl) lvlEl.textContent = level;
+        if (xpEl) xpEl.textContent = `${xp} XP`;
+
+        /* Tentukan langkah lanjut otomatis */
+        const nextStep = !st.student.saved ? { id: 'identitas', lbl: 'Mulai 01. Identitas' }
+          : !st.progress.preTest ? { id: 'pretest', lbl: 'Lanjut 02. Pre-Test' }
+          : !st.progress.materiLab ? { id: 'materi', lbl: 'Lanjut 03. Materi' }
+          : !st.progress.practice ? { id: 'latihan', lbl: 'Lanjut 05. Latihan' }
+          : !st.progress.postTest ? { id: 'posttest', lbl: 'Lanjut 06. Post-Test' }
+          : { id: 'rapor', lbl: 'Lihat 07. Rapor Digital' };
+        const contLbl = document.getElementById('gm-continue-label');
+        const contBtn = document.getElementById('gm-continue-btn');
+        if (contLbl) contLbl.textContent = nextStep.lbl;
+        if (contBtn) contBtn.setAttribute('data-next', nextStep.id);
+
+        /* Lencana Prestasi */
+        const badges = [
+          { name: 'Peserta Siap', icon: '🪪', ok: st.student.saved },
+          { name: 'Berani Pre-Test', icon: '🔑', ok: st.progress.preTest },
+          { name: 'Ilmuwan Kartesius', icon: '📐', ok: st.progress.materiLab },
+          { name: 'Rajin Berlatih', icon: '💪', ok: st.progress.practice },
+          { name: 'Penghafal Rumus', icon: '⚡', ok: masteredCards.size >= 4 || speedBest >= 40 },
+          { name: 'Tuntas KKM 75', icon: '🏆', ok: typeof st.postTest.score === 'number' && st.postTest.score >= 75 }
+        ];
+        const unlockedCount = badges.filter(b => b.ok).length;
+        const bCount = document.getElementById('gm-badge-count');
+        const bRow = document.getElementById('gm-badges-row');
+        if (bCount) bCount.textContent = `${unlockedCount} / ${badges.length} Terbuka`;
+        if (bRow) {
+          bRow.innerHTML = badges.map(b => `
+            <span class="px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 ${b.ok ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-100' : 'bg-white/5 border-white/10 text-indigo-300/60'}">
+              <span>${b.ok ? b.icon : '🔒'}</span><span>${b.name}</span>
+            </span>
+          `).join('');
+        }
+
+        /* 8 Kartu Menu */
+        const statusFor = (id) => {
+          if (id === 'identitas') return st.student.saved ? { txt: '✓ Selesai', cls: 'bg-emerald-100 text-emerald-700' } : { txt: 'Mulai di sini', cls: 'bg-amber-100 text-amber-800' };
+          if (id === 'pretest') return typeof st.preTest.score === 'number' ? { txt: `Skor ${st.preTest.score}`, cls: 'bg-emerald-100 text-emerald-700' } : (st.student.saved ? { txt: 'Siap Dikerjakan', cls: 'bg-purple-100 text-purple-700' } : { txt: 'Isi Identitas Dulu', cls: 'bg-slate-100 text-slate-500' });
+          if (id === 'materi') return st.progress.materiLab ? { txt: '✓ Dipelajari', cls: 'bg-emerald-100 text-emerald-700' } : { txt: '4 Topik Lengkap', cls: 'bg-sky-100 text-sky-700' };
+          if (id === 'lab') return { txt: 'Interaktif 2D', cls: 'bg-emerald-100 text-emerald-700' };
+          if (id === 'latihan') return typeof st.practice.bestScore === 'number' ? { txt: `Terbaik: ${st.practice.bestScore}`, cls: 'bg-emerald-100 text-emerald-700' } : { txt: '8 Soal Acak', cls: 'bg-teal-100 text-teal-700' };
+          if (id === 'posttest') return typeof st.postTest.score === 'number' ? { txt: `Skor ${st.postTest.score}`, cls: st.postTest.score >= 75 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' } : (st.student.saved ? { txt: 'Evaluasi Akhir', cls: 'bg-blue-100 text-blue-700' } : { txt: 'Isi Identitas Dulu', cls: 'bg-slate-100 text-slate-500' });
+          if (id === 'rapor') return typeof st.postTest.score === 'number' ? { txt: 'Siap Dicetak', cls: 'bg-orange-100 text-orange-700' } : { txt: 'Grafik & Refleksi', cls: 'bg-slate-100 text-slate-600' };
+          return { txt: `${masteredCards.size}/12 Kartu`, cls: 'bg-fuchsia-100 text-fuchsia-700' };
+        };
+
+        const grid = document.getElementById('gm-menu-grid');
+        if (grid) {
+          grid.innerHTML = PAGES.map(p => {
+            const badge = statusFor(p.id);
+            return `
+              <button onclick="geomoveGo('${p.id}')" class="gm-menu-card text-left bg-white rounded-3xl p-5 border border-slate-200/90 hover:border-indigo-300 shadow-sm flex flex-col justify-between gap-4">
+                <div class="flex items-start justify-between gap-2 w-full">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${p.grad} text-white flex items-center justify-center text-lg shadow-md">
+                    <i class="fa-solid ${p.icon}"></i>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${badge.cls}">${badge.txt}</span>
+                </div>
+                <div>
+                  <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Halaman ${p.num}</p>
+                  <h3 class="text-base font-extrabold text-slate-900 mt-0.5">${p.title}</h3>
+                  <p class="text-xs text-slate-500 mt-1 leading-relaxed">${p.sub}</p>
+                </div>
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-indigo-600 w-full">
+                  <span>Buka Halaman</span>
+                  <i class="fa-solid fa-arrow-right"></i>
+                </div>
+              </button>
+            `;
+          }).join('');
+        }
+      }
+
+      /* 8. Router Multi-Halaman */
+      function navigateTo(pageId, pushHash = true) {
+        const target = VALID_PAGES.has(pageId) ? pageId : 'home';
+        currentPage = target;
+        document.body.setAttribute('data-page', target);
+
+        /* Tampilkan hanya section aktif */
+        document.querySelectorAll('main > section').forEach(sec => {
+          sec.classList.toggle('gm-page-active', sec.id === target);
+        });
+
+        /* Sorot menu aktif di Navbar Desktop & Bilah Bawah HP */
+        document.querySelectorAll('header nav a[href^="#"]').forEach(a => {
+          const hrefId = a.getAttribute('href').replace('#', '');
+          const active = (target === 'home' && (hrefId === 'home' || hrefId === 'hero-section')) || hrefId === target;
+          a.classList.toggle('gm-nav-active', active);
+        });
+        document.querySelectorAll('#gm-mobile-bottombar [data-gm-mob]').forEach(btn => {
+          const active = btn.getAttribute('data-gm-mob') === target;
+          btn.classList.toggle('text-indigo-600', active);
+          btn.classList.toggle('text-slate-500', !active);
+        });
+
+        /* Sembunyikan tombol Rumus Cepat saat Pre-Test & Post-Test */
+        const fab = document.getElementById('gm-formula-fab');
+        if (fab) {
+          const hideFab = target === 'pretest' || target === 'posttest';
+          fab.classList.toggle('hidden', hideFab);
+        }
+
+        /* Update Breadcrumb & Tombol Sebelumnya/Selanjutnya */
+        const idx = PAGES.findIndex(p => p.id === target);
+        if (idx >= 0) {
+          const cur = PAGES[idx];
+          const crumb = document.getElementById('gm-crumb-current');
+          const pill = document.getElementById('gm-step-pill');
+          const jump = document.getElementById('gm-quick-jump');
+          if (crumb) crumb.textContent = `${cur.num}. ${cur.title}`;
+          if (pill) pill.textContent = `Halaman ${idx + 1} / ${PAGES.length}`;
+          if (jump) jump.value = target;
+
+          const prevBtn = document.getElementById('gm-prev-btn');
+          const prevLbl = document.getElementById('gm-prev-label');
+          const nextBtn = document.getElementById('gm-next-btn');
+          const nextLbl = document.getElementById('gm-next-label');
+
+          if (idx === 0) {
+            prevLbl.textContent = 'Beranda';
+            prevBtn.onclick = () => navigateTo('home');
+          } else {
+            prevLbl.textContent = PAGES[idx - 1].short;
+            prevBtn.onclick = () => navigateTo(PAGES[idx - 1].id);
+          }
+          if (idx === PAGES.length - 1) {
+            nextLbl.textContent = 'Kembali ke Beranda';
+            nextBtn.onclick = () => navigateTo('home');
+          } else {
+            nextLbl.textContent = `Lanjut: ${PAGES[idx + 1].short}`;
+            nextBtn.onclick = () => navigateTo(PAGES[idx + 1].id);
+          }
+        }
+
+        /* Render ulang canvas saat halaman Lab dibuka agar tajam dan tidak kosong */
+        if (target === 'lab' && typeof renderLab === 'function') {
+          requestAnimationFrame(() => renderLab());
+          setTimeout(() => renderLab(), 140);
+        }
+        if (target === 'home') refreshDashboard();
+        if (target === 'arena') renderFlashcards();
+        if (target === 'rapor' && typeof updateRaporUI === 'function') updateRaporUI();
+
+        if (pushHash && location.hash !== '#' + target) {
+          history.pushState(null, '', '#' + target);
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      /* 9. Fungsi Kartu Balik 3D (Flashcards) */
+      function renderFlashcards() {
+        const grid = document.getElementById('gm-flashcards-grid');
+        const cnt = document.getElementById('gm-cards-mastered-count');
+        if (cnt) cnt.textContent = masteredCards.size;
+        if (!grid) return;
+
+        const list = cardFilter === 'Semua' ? FLASHCARDS : FLASHCARDS.filter(c => c.topic === cardFilter);
+        const badgeClr = {
+          Translasi: 'bg-blue-100 text-blue-700',
+          Refleksi: 'bg-purple-100 text-purple-700',
+          Rotasi: 'bg-orange-100 text-orange-700',
+          Dilatasi: 'bg-emerald-100 text-emerald-700'
+        };
+
+        grid.innerHTML = list.map(c => {
+          const done = masteredCards.has(c.id);
+          return `
+            <div class="gm-flip-wrap cursor-pointer" onclick="geomoveFlipCard(this)">
+              <div class="gm-flip-inner">
+                <div class="gm-flip-face bg-white p-5 border-2 ${done ? 'border-emerald-300' : 'border-slate-200'} shadow-sm flex flex-col justify-between">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${badgeClr[c.topic]}">${c.topic}</span>
+                    ${done ? '<span class="text-[11px] font-extrabold text-emerald-600"><i class="fa-solid fa-circle-check"></i> Hafal</span>' : '<span class="text-[11px] text-slate-400 font-bold">Ketuk balik ↻</span>'}
+                  </div>
+                  <p class="text-sm font-extrabold text-slate-900 leading-snug my-2">${c.front}</p>
+                  <p class="text-[11px] text-indigo-600 font-bold">Lihat rumus &amp; trik →</p>
+                </div>
+                <div class="gm-flip-face gm-flip-back bg-gradient-to-br from-indigo-600 via-purple-600 to-blue-600 text-white p-5 shadow-lg flex flex-col justify-between">
+                  <div>
+                    <p class="text-[10px] uppercase tracking-wider font-bold text-indigo-200">Rumus Cepat</p>
+                    <p class="formula-box font-extrabold text-sm sm:text-base mt-0.5">${c.back}</p>
+                    <p class="text-[11px] text-amber-200 font-semibold mt-2">💡 ${c.tip}</p>
+                    <p class="text-[11px] text-indigo-100 mt-1 formula-box">${c.ex}</p>
+                  </div>
+                  <button onclick="event.stopPropagation(); geomoveMarkCard('${c.id}')" class="mt-2 w-full py-1.5 rounded-xl text-xs font-extrabold ${done ? 'bg-emerald-400 text-slate-950' : 'bg-white/20 hover:bg-white/30 text-white'} transition">
+                    ${done ? '✓ Sudah Hafal (Klik batal)' : 'Tandai Sudah Hafal'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      /* 10. Mesin Kuis Kilat 60 Detik */
+      let spTimer = null, spTime = 60, spScore = 0, spStreak = 0, spRight = 0, spTotal = 0, spCurrent = null;
+
+      function makeSpeedQuestion() {
+        const topics = ['Translasi', 'Refleksi', 'Rotasi', 'Dilatasi'];
+        const topic = topics[Math.floor(Math.random() * topics.length)];
+        const nz = (a, b) => { let v = 0; while (v === 0) v = Math.floor(Math.random() * (b - a + 1)) + a; return v; };
+        let x = nz(-5, 5), y = nz(-5, 5);
+        if (Math.abs(x) === Math.abs(y)) y += (y > 0 ? 1 : -1);
+
+        let q = '', ans = [0, 0], dist = [];
+        if (topic === 'Translasi') {
+          const a = nz(-4, 4), b = nz(-4, 4);
+          q = `A(${x}, ${y}) ditranslasikan oleh T(${a}, ${b}). Bayangan A' = ?`;
+          ans = [x + a, y + b];
+          dist = [[x - a, y - b], [x + a, y - b], [x - a, y + b]];
+        } else if (topic === 'Refleksi') {
+          const modes = [
+            { n: 'Sumbu-X', a: [x, -y] },
+            { n: 'Sumbu-Y', a: [-x, y] },
+            { n: 'garis y = x', a: [y, x] },
+            { n: 'titik O(0, 0)', a: [-x, -y] }
+          ];
+          const m = modes[Math.floor(Math.random() * modes.length)];
+          q = `A(${x}, ${y}) direfleksikan terhadap ${m.n}. Bayangan A' = ?`;
+          ans = m.a;
+          dist = [[x, -y], [-x, y], [y, x], [-x, -y], [-y, -x]];
+        } else if (topic === 'Rotasi') {
+          const modes = [
+            { n: '+90° di O(0,0)', a: [-y, x] },
+            { n: '-90° di O(0,0)', a: [y, -x] },
+            { n: '180° di O(0,0)', a: [-x, -y] }
+          ];
+          const m = modes[Math.floor(Math.random() * modes.length)];
+          q = `A(${x}, ${y}) dirotasikan ${m.n}. Bayangan A' = ?`;
+          ans = m.a;
+          dist = [[-y, x], [y, -x], [-x, -y], [y, x]];
+        } else {
+          const ks = [2, 3, -2];
+          const k = ks[Math.floor(Math.random() * ks.length)];
+          q = `A(${x}, ${y}) didilatasikan pusat O(0,0) skala k = ${k}. Bayangan A' = ?`;
+          ans = [k * x, k * y];
+          dist = [[-k * x, -k * y], [k * x, -k * y], [-k * x, k * y], [k * y, k * x]];
+        }
+
+        const fmt = p => `(${p[0]}, ${p[1]})`;
+        const ansStr = fmt(ans);
+        const set = new Set([ansStr]);
+        const opts = [ansStr];
+        for (const d of dist) {
+          if (opts.length >= 4) break;
+          const s = fmt(d);
+          if (!set.has(s)) { set.add(s); opts.push(s); }
+        }
+        let bump = 1;
+        while (opts.length < 4) {
+          const s = fmt([ans[0] + bump, ans[1] - bump]);
+          if (!set.has(s)) { set.add(s); opts.push(s); }
+          bump++;
+        }
+        opts.sort(() => Math.random() - 0.5);
+        return { topic, q, opts, correct: opts.indexOf(ansStr), ansStr };
+      }
+
+      function showNextSpeedQuestion() {
+        spCurrent = makeSpeedQuestion();
+        document.getElementById('gm-sp-topic').textContent = spCurrent.topic;
+        document.getElementById('gm-sp-question').textContent = spCurrent.q;
+        document.getElementById('gm-sp-options').innerHTML = spCurrent.opts.map((o, i) => `
+          <button onclick="geomoveAnswerSpeed(${i})" class="py-3.5 px-4 rounded-2xl bg-white border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 font-extrabold text-sm formula-box text-slate-800 transition">
+            ${o}
+          </button>
+        `).join('');
+      }
+
+      /* 11. Ekspos Fungsi Global ke Tombol HTML */
+      window.geomoveGo = (pageId) => navigateTo(pageId, true);
+      window.geomoveContinue = () => {
+        const btn = document.getElementById('gm-continue-btn');
+        navigateTo(btn?.getAttribute('data-next') || 'identitas', true);
+      };
+      window.geomoveToggleDrawer = (open) => {
+        const d = document.getElementById('gm-formula-drawer');
+        if (d) d.classList.toggle('hidden', !open);
+      };
+      window.geomoveArenaTab = (tab) => {
+        const isCards = tab === 'cards';
+        document.getElementById('gm-arena-cards').classList.toggle('hidden', !isCards);
+        document.getElementById('gm-arena-speed').classList.toggle('hidden', isCards);
+        document.getElementById('gm-atab-cards').className = isCards
+          ? 'py-3 px-4 rounded-2xl font-extrabold text-xs sm:text-sm bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md transition flex items-center justify-center gap-2'
+          : 'py-3 px-4 rounded-2xl font-extrabold text-xs sm:text-sm bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 transition flex items-center justify-center gap-2';
+        document.getElementById('gm-atab-speed').className = !isCards
+          ? 'py-3 px-4 rounded-2xl font-extrabold text-xs sm:text-sm bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-md transition flex items-center justify-center gap-2'
+          : 'py-3 px-4 rounded-2xl font-extrabold text-xs sm:text-sm bg-white border border-slate-200 text-slate-700 hover:bg-fuchsia-50 transition flex items-center justify-center gap-2';
+        if (isCards) renderFlashcards();
+      };
+      window.geomoveFilterCards = (topic) => {
+        cardFilter = topic;
+        document.querySelectorAll('#gm-card-filters [data-cf]').forEach(b => {
+          const active = b.getAttribute('data-cf') === topic;
+          b.className = `px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-indigo-50'}`;
+        });
+        renderFlashcards();
+      };
+      window.geomoveFlipCard = (el) => {
+        el.classList.toggle('is-flipped');
+      };
+      window.geomoveMarkCard = (id) => {
+        if (masteredCards.has(id)) masteredCards.delete(id);
+        else { masteredCards.add(id); playTone('good'); }
+        localStorage.setItem(MASTERED_KEY, JSON.stringify([...masteredCards]));
+        renderFlashcards();
+        refreshDashboard();
+        if (masteredCards.size === FLASHCARDS.length) {
+          launchConfetti();
+          if (typeof showToast === 'function') showToast('Hebat! Semua 12 Kartu Rumus sudah kamu hafal!', 'success');
+        }
+      };
+      window.geomoveToggleSound = () => {
+        soundOn = !soundOn;
+        const btn = document.getElementById('gm-sound-btn');
+        if (btn) btn.innerHTML = soundOn
+          ? '<i class="fa-solid fa-volume-high text-indigo-600"></i> Suara: Aktif'
+          : '<i class="fa-solid fa-volume-xmark text-slate-400"></i> Suara: Mati';
+      };
+      window.geomoveStartSpeed = () => {
+        if (spTimer) clearInterval(spTimer);
+        spTime = 60; spScore = 0; spStreak = 0; spRight = 0; spTotal = 0;
+        document.getElementById('gm-speed-intro').classList.add('hidden');
+        document.getElementById('gm-speed-over').classList.add('hidden');
+        document.getElementById('gm-speed-play').classList.remove('hidden');
+        document.getElementById('gm-sp-score').textContent = '0';
+        document.getElementById('gm-sp-streak').textContent = '🔥 Streak: 0';
+        document.getElementById('gm-sp-timer').textContent = '60';
+        document.getElementById('gm-sp-bar').style.width = '100%';
+        document.getElementById('gm-sp-feedback').textContent = '';
+        showNextSpeedQuestion();
+        spTimer = setInterval(() => {
+          spTime--;
+          document.getElementById('gm-sp-timer').textContent = spTime;
+          document.getElementById('gm-sp-bar').style.width = `${(spTime / 60) * 100}%`;
+          if (spTime <= 0) {
+            clearInterval(spTimer);
+            document.getElementById('gm-speed-play').classList.add('hidden');
+            document.getElementById('gm-speed-over').classList.remove('hidden');
+            let newRec = '';
+            if (spScore > speedBest) {
+              speedBest = spScore;
+              localStorage.setItem(SPEED_BEST_KEY, String(speedBest));
+              const bestEl = document.getElementById('gm-speed-best-val');
+              if (bestEl) bestEl.textContent = speedBest;
+              newRec = ' 🎉 Rekor Tertinggi Baru!';
+              launchConfetti();
+            }
+            document.getElementById('gm-sp-summary').textContent = `Skor akhir: ${spScore} poin (${spRight} benar dari ${spTotal} soal).${newRec}`;
+            refreshDashboard();
+          }
+        }, 1000);
+      };
+      window.geomoveAnswerSpeed = (idx) => {
+        if (!spCurrent) return;
+        spTotal++;
+        const fb = document.getElementById('gm-sp-feedback');
+        if (idx === spCurrent.correct) {
+          spRight++; spStreak++;
+          const pts = 10 + Math.min(spStreak - 1, 5) * 2;
+          spScore += pts;
+          playTone('good');
+          fb.className = 'text-center text-xs font-extrabold text-emerald-600 min-h-[20px]';
+          fb.textContent = `✓ Tepat! +${pts} poin`;
+        } else {
+          spStreak = 0;
+          playTone('bad');
+          fb.className = 'text-center text-xs font-extrabold text-rose-600 min-h-[20px]';
+          fb.textContent = `✗ Kurang tepat, jawabannya ${spCurrent.ansStr}`;
+        }
+        document.getElementById('gm-sp-score').textContent = spScore;
+        document.getElementById('gm-sp-streak').textContent = `🔥 Streak: ${spStreak}`;
+        showNextSpeedQuestion();
+      };
+
+      /* 12. Hook Fungsi Asli Secara Aman (Tanpa Mengubah Isi Aslinya) */
+      function hookExistingBehavior() {
+        /* Tutup laci rumus jika klik area gelap di luarnya */
+        const drawer = document.getElementById('gm-formula-drawer');
+        if (drawer) drawer.addEventListener('click', (e) => { if (e.target === drawer) geomoveToggleDrawer(false); });
+
+        /* Tangkap semua klik link <a href="#..."> agar otomatis berpindah halaman */
+        document.addEventListener('click', (e) => {
+          const a = e.target.closest('a[href^="#"]');
+          if (!a) return;
+          const raw = a.getAttribute('href').slice(1);
+          const mapped = raw === 'hero-section' ? 'home' : raw;
+          if (VALID_PAGES.has(mapped)) {
+            e.preventDefault();
+            navigateTo(mapped, true);
+          }
+        });
+
+        /* Sinkronkan tombol Back/Forward di HP & Browser */
+        window.addEventListener('hashchange', () => {
+          const raw = location.hash.replace('#', '');
+          const mapped = raw === 'hero-section' || !raw ? 'home' : raw;
+          if (VALID_PAGES.has(mapped) && mapped !== currentPage) navigateTo(mapped, false);
+        });
+
+        /* Setelah simpan Identitas, pindah mulus ke halaman Pre-Test */
+        const idForm = document.getElementById('identityForm');
+        if (idForm) {
+          idForm.addEventListener('submit', () => {
+            setTimeout(() => {
+              if (typeof state !== 'undefined' && state.student.saved) {
+                refreshDashboard();
+                navigateTo('pretest', true);
+              }
+            }, 60);
+          });
+        }
+
+        /* Wrap jumpToLab agar langsung membuka halaman Lab Kartesius */
+        if (typeof window.jumpToLab === 'function') {
+          window.jumpToLab = function (type) {
+            navigateTo('lab', true);
+            if (typeof setLabType === 'function') setLabType(type);
+            setTimeout(() => {
+              if (typeof renderLab === 'function') renderLab();
+              if (typeof animateLab === 'function') animateLab();
+            }, 180);
+          };
+        }
+
+        /* Wrap updateRaporUI, submitCodedTest, submitPractice, checkLabPrediction untuk refresh Beranda + Konfeti */
+        if (typeof window.updateRaporUI === 'function') {
+          const origRapor = window.updateRaporUI;
+          window.updateRaporUI = function (...args) {
+            origRapor.apply(this, args);
+            refreshDashboard();
+          };
+        }
+        if (typeof window.submitCodedTest === 'function') {
+          const origSub = window.submitCodedTest;
+          window.submitCodedTest = function (type) {
+            origSub.call(this, type);
+            refreshDashboard();
+            if (type === 'POST' && typeof state !== 'undefined' && state.postTest.submitted && state.postTest.score >= 75) {
+              launchConfetti();
+            }
+          };
+        }
+        if (typeof window.submitPractice === 'function') {
+          const origPrac = window.submitPractice;
+          window.submitPractice = function () {
+            const before = typeof state !== 'undefined' ? state.practice.attempts : 0;
+            origPrac.call(this);
+            refreshDashboard();
+            if (typeof state !== 'undefined' && state.practice.attempts > before && state.practice.bestScore >= 75) {
+              launchConfetti();
+            }
+          };
+        }
+        if (typeof window.checkLabPrediction === 'function') {
+          const origPred = window.checkLabPrediction;
+          window.checkLabPrediction = function () {
+            origPred.call(this);
+            const fb = document.getElementById('labPredFeedback');
+            if (fb && fb.textContent.includes('Tepat sekali')) launchConfetti();
+            refreshDashboard();
+          };
+        }
+      }
+
+      /* 13. Jalankan Saat Halaman Siap */
+      window.addEventListener('load', () => {
+        injectMultiPageUI();
+        hookExistingBehavior();
+        document.body.classList.add('gm-app-ready');
+        refreshDashboard();
+        const initial = location.hash.replace('#', '');
+        const startPage = VALID_PAGES.has(initial) ? initial : 'home';
+        navigateTo(startPage, false);
+      });
+    })();
   </script>
 </body>
 </html>
