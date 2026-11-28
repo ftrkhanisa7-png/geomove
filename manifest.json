@@ -10,7 +10,7 @@
   "theme_color": "#4F46E5",
   "icons": [
     {
-      "src": "icon-geomove.png",
+      "src": "icon-geomove.png.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
