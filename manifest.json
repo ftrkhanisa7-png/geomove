@@ -1,0 +1,19 @@
+{
+  "name": "GEOMOVE: Jelajah Transformasi Geometri",
+  "short_name": "GEOMOVE",
+  "description": "Media pembelajaran digital interaktif Transformasi Geometri",
+  "start_url": "/geomove/",
+  "scope": "/geomove/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1E1B4B",
+  "theme_color": "#4F46E5",
+  "icons": [
+    {
+      "src": "icon-geomove.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
