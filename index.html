@@ -3422,8 +3422,8 @@
               </div>
               <div class="flex flex-wrap items-center gap-3 shrink-0">
                 <div class="bg-white/10 backdrop-blur px-4 py-3 rounded-2xl border border-white/15 text-center min-w-[96px]">
-                  <p class="text-[10px] uppercase font-bold text-indigo-200">Total XP</p>
-                  <p id="gm-xp-val" class="text-xl font-black text-amber-300">0 XP</p>
+                  <p class="text-[10px] uppercase font-bold text-indigo-200">Progres</p>
+<p id="gm-xp-val" class="text-xl font-black text-amber-300">0%</p>
                 </div>
                 <button id="gm-continue-btn" onclick="geomoveContinue()" class="px-5 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 font-black text-xs sm:text-sm shadow-lg transition flex items-center gap-2">
                   <i class="fa-solid fa-play"></i> <span id="gm-continue-label">Mulai Langkah 01</span>
@@ -3620,8 +3620,10 @@
         if (subEl) subEl.textContent = st.student.saved
           ? `Kelas ${st.student.kelas} (Absen ${st.student.absen}) — Lanjutkan petualangan Transformasi Geometri halaman demi halaman!`
           : 'Mulai dengan mengisi Identitas Peserta, lalu jelajahi setiap materi, Lab Kartesius, hingga Rapor Digital secara terpisah.';
-        if (lvlEl) lvlEl.textContent = level;
-        if (xpEl) xpEl.textContent = `${xp} XP`;
+       const doneSteps = Object.values(st.progress).filter(Boolean).length;
+const pctSteps = Math.round((doneSteps / 5) * 100);
+if (lvlEl) lvlEl.textContent = `Tahap Selesai: ${doneSteps} dari 5`;
+if (xpEl) xpEl.textContent = `${pctSteps}%`;
 
         /* Tentukan langkah lanjut otomatis */
         const nextStep = !st.student.saved ? { id: 'identitas', lbl: 'Mulai 01. Identitas' }
